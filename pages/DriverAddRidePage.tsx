@@ -171,7 +171,11 @@ export default function DriverAddRidePage({ navigate }: Props) {
 
         setLoading(true);
         try {
-            await api.post('/api/rides', {
+            // O campo da tela mostra a distância total; a API espera a de IDA e
+            // dobra sozinha quando idaVolta = true (senão o combustível sairia em dobro).
+            const oneWayKm = isRoundTrip ? distValue / 2 : distValue;
+            // Custo e lucro NÃO são enviados: o servidor calcula e ignora o que vier.
+            const { data: ride } = await api.post('/api/rides', {
                 driverId: driver?.driverId,
                 passageiroId: passenger._id,
                 passageiroNome: passenger.nome,
@@ -179,19 +183,22 @@ export default function DriverAddRidePage({ navigate }: Props) {
                 hora: time.trim(),
                 origem: shortLabel(originLoc),
                 destino: shortLabel(destLoc),
-                distanciaKm: distValue,
+                distanciaKm: Math.round(oneWayKm * 100) / 100, // coluna DECIMAL(8,2)
                 valor: priceValue,
                 idaVolta: isRoundTrip,
                 taxaEspera: parseBRL(waitFee) || 0,
+                // Pedágio total (ida + volta quando for o caso): é custo, o servidor não multiplica.
                 pedagio: pricing?.tollCost ?? 0,
                 consumoMedio: parseBRL(consumption) || undefined,
                 combustivelPreco: parseBRL(fuelPrice) || 0,
                 precoKm: parseBRL(pricePerKm) || 0,
-                custoCombustivel: pricing?.fuelCost ?? 0,
-                custoTotal: pricing?.totalCost ?? 0,
-                lucroLiquido: pricing ? priceValue - pricing.totalCost : priceValue,
             });
-            Alert.alert('Sucesso', 'Corrida adicionada à agenda!', [{ text: 'OK', onPress: () => navigate('DriverAgenda') }]);
+            const lucro = ride?.lucroLiquido ?? ride?.valor ?? priceValue;
+            Alert.alert(
+                'Corrida confirmada na agenda!',
+                `Lucro líquido calculado: R$ ${formatNumber(lucro, 2)}`,
+                [{ text: 'OK', onPress: () => navigate('DriverAgenda') }],
+            );
         } catch (err: any) {
             Alert.alert('Erro', err.response?.data?.error ?? 'Não foi possível salvar.');
         } finally {
@@ -366,7 +373,7 @@ export default function DriverAddRidePage({ navigate }: Props) {
                                 <Text className="text-status-danger font-bold">R$ {formatNumber(pricing.totalCost, 2)}</Text>
                             </View>
                             <View className="flex-row justify-between">
-                                <Text className="text-surface-muted">Lucro real estimado</Text>
+                                <Text className="text-surface-muted">Lucro estimado (o servidor confirma ao salvar)</Text>
                                 <Text className="text-status-success font-bold">R$ {formatNumber(pricing.netProfit, 2)}</Text>
                             </View>
                         </View>
