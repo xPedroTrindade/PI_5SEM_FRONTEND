@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import api from '../config/api';
+import api, { SESSION_KEYS, setUnauthorizedHandler } from '../config/api';
 
 interface User {
   _id: string;
@@ -62,6 +62,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     loadStoredSession();
   }, []);
 
+  // Token rejeitado pela API (401): o interceptor já limpou o storage;
+  // aqui limpa o estado para o App voltar ao Login.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null);
+      setDriver(null);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
   async function persistSession(data: any) {
     const items: [string, string][] = [
       ['@driverpro:token', data.token],
@@ -84,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function signOut() {
-    await AsyncStorage.multiRemove(['@driverpro:token', '@driverpro:user', '@driverpro:driver']);
+    await AsyncStorage.multiRemove(SESSION_KEYS);
     setUser(null);
     setDriver(null);
   }
