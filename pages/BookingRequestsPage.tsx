@@ -54,6 +54,8 @@ export default function BookingRequestsPage({ navigate }: { navigate: (screen: s
             Alert.alert('Orçamento enviado', 'O passageiro vai receber o valor para confirmar.');
         } catch (err: any) {
             Alert.alert('Erro', err.response?.data?.error ?? 'Não foi possível enviar o orçamento.');
+            // 409: o pedido mudou (ex.: passageiro cancelou). Recarrega para sumir da lista.
+            if (err.response?.status === 409) { setQuoteFor(null); loadPending(); }
         } finally {
             setSubmitting(false);
         }
@@ -62,8 +64,11 @@ export default function BookingRequestsPage({ navigate }: { navigate: (screen: s
     const handleDecline = async (rideId: string) => {
         try {
             await api.put(`/api/rides/${rideId}/status`, { status: 'cancelada' });
+        } catch (err: any) {
+            Alert.alert('Erro', err.response?.data?.error ?? 'Não foi possível recusar o pedido.');
+        } finally {
             loadPending();
-        } catch {}
+        }
     };
 
     function formatDateTime(data: string, hora: string) {

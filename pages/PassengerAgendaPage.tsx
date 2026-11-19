@@ -1,19 +1,20 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { PassengerAgendaCard } from '../components/PassengerAgendaCard';
 import { PassengerBottomNav } from '../components/PassengerBottomNav';
 import { EmptyState } from '../components/EmptyState';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../config/api';
+import { ACTIVE_STATUSES, SCHEDULED_STATUSES } from '../utils/rideStatus';
 
 interface Props {
-    navigate: (screen: string) => void;
+    navigate: (screen: string, params?: Record<string, any>) => void;
 }
 
-// Corridas "ativas" que carregamos; e as que aparecem na agenda do dia
-const ACTIVE = ['aguardando_orcamento', 'aguardando_confirmacao', 'confirmada', 'pendente', 'em_andamento'];
-const AGENDA = ['confirmada', 'pendente', 'em_andamento'];
+// Corridas "ativas" que carregamos; e as já combinadas, que aparecem na agenda do dia
+const ACTIVE: string[] = ACTIVE_STATUSES;
+const AGENDA: string[] = SCHEDULED_STATUSES;
 
 export default function PassengerAgendaPage({ navigate }: Props) {
     const { user } = useAuth();
@@ -56,18 +57,27 @@ export default function PassengerAgendaPage({ navigate }: Props) {
 
     useEffect(() => { loadRides(); }, [loadRides]);
 
+    // A API responde 409 se a corrida já mudou (ex.: motorista cancelou antes).
+    // Mostra a mensagem e recarrega para refletir o estado real.
     const handleConfirm = async (rideId: string) => {
         try {
             await api.put(`/api/rides/${rideId}/confirm`);
+            Alert.alert('Corrida confirmada!', 'O motorista foi avisado.');
+        } catch (err: any) {
+            Alert.alert('Erro', err.response?.data?.error ?? 'Não foi possível confirmar a corrida.');
+        } finally {
             loadRides();
-        } catch {}
+        }
     };
 
     const handleCancel = async (rideId: string) => {
         try {
             await api.put(`/api/rides/${rideId}/status`, { status: 'cancelada' });
+        } catch (err: any) {
+            Alert.alert('Erro', err.response?.data?.error ?? 'Não foi possível cancelar a corrida.');
+        } finally {
             loadRides();
-        } catch {}
+        }
     };
 
     const handleNextMonth = () => { setCurrentDate(new Date(year, month + 1, 1)); setSelectedDay(1); };
@@ -75,11 +85,6 @@ export default function PassengerAgendaPage({ navigate }: Props) {
 
     function driverLabel(ride: any) {
         return ride.driverId?.userId?.nome ?? 'Aguardando motorista';
-    }
-
-    function statusLabel(status: string) {
-        if (status === 'pendente') return 'Pendente';
-        return 'Confirmada';
     }
 
     function formatBRL(v: number) {
@@ -207,7 +212,7 @@ export default function PassengerAgendaPage({ navigate }: Props) {
                             key={ride._id}
                             time={ride.hora}
                             driverName={driverLabel(ride)}
-                            status={statusLabel(ride.status)}
+                            status={ride.status}
                             onCancel={() => handleCancel(ride._id)}
                             onReschedule={() => navigate('NewBooking')}
                         />

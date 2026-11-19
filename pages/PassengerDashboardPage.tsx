@@ -3,30 +3,52 @@ import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicat
 import { Ionicons } from '@expo/vector-icons';
 import { PassengerBottomNav } from '../components/PassengerBottomNav';
 import { Avatar } from '../components/Avatar';
+import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../config/api';
+import { isActive } from '../utils/rideStatus';
 
 interface Props {
-    navigate: (screen: string) => void;
+    navigate: (screen: string, params?: Record<string, any>) => void;
+}
+
+// "Hoje" no fuso do aparelho (toISOString usaria UTC e, à noite no Brasil, já seria amanhã).
+function todayLocal() {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function formatDate(data?: string) {
+    if (!data) return '';
+    const [y, m, d] = data.split('-');
+    return `${d}/${m}/${y}`;
 }
 
 export default function PassengerDashboardPage({ navigate }: Props) {
     const { user } = useAuth();
     const [nextRide, setNextRide] = useState<any | null>(null);
     const [loading, setLoading] = useState(true);
+    const [unreadCount, setUnreadCount] = useState(0);
 
     const loadNextRide = useCallback(async () => {
         if (!user?._id) return;
         try {
-            const today = new Date().toISOString().split('T')[0];
+            const today = todayLocal();
             const { data } = await api.get(`/api/rides/passenger/${user._id}`);
+            // A API já devolve ordenado por data e hora.
             const upcoming = (Array.isArray(data) ? data : [])
-                .filter((r: any) => r.data >= today && ['pendente', 'em_andamento'].includes(r.status))
-                .sort((a: any, b: any) => a.data.localeCompare(b.data) || a.hora.localeCompare(b.hora));
+                .filter((r: any) => r.data >= today && isActive(r.status));
             setNextRide(upcoming[0] ?? null);
         } catch {}
         finally { setLoading(false); }
     }, [user?._id]);
+
+    useEffect(() => {
+        api.get('/api/notifications/unread-count')
+            .then(({ data }) => setUnreadCount(data?.count ?? 0))
+            .catch(() => {});
+    }, []);
 
     useEffect(() => { loadNextRide(); }, [loadNextRide]);
 
@@ -41,9 +63,22 @@ export default function PassengerDashboardPage({ navigate }: Props) {
                     <Text className="text-white text-base">Olá, {user?.nome?.split(' ')[0] ?? ''}</Text>
                     <Text className="text-white text-2xl font-bold mt-1">Para onde vamos?</Text>
                 </View>
-                <TouchableOpacity onPress={() => navigate('PassengerProfile')} activeOpacity={0.8}>
-                    <Avatar size="lg" />
-                </TouchableOpacity>
+                <View className="flex-row items-center">
+                    <TouchableOpacity
+                        className="bg-primary-light p-2 rounded-full relative mr-3"
+                        onPress={() => navigate('Notifications')}
+                    >
+                        <Ionicons name="notifications-outline" size={24} color="#FDD835" />
+                        {unreadCount > 0 && (
+                            <View className="absolute -top-1 -right-1 bg-red-500 w-5 h-5 rounded-full items-center justify-center">
+                                <Text className="text-white text-xs font-bold">{unreadCount > 9 ? '9+' : unreadCount}</Text>
+                            </View>
+                        )}
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => navigate('PassengerProfile')} activeOpacity={0.8}>
+                        <Avatar size="lg" />
+                    </TouchableOpacity>
+                </View>
             </View>
 
             <ScrollView contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator={false}>
@@ -72,12 +107,10 @@ export default function PassengerDashboardPage({ navigate }: Props) {
                                 </View>
                                 <View>
                                     <Text className="text-base font-bold text-primary">{driverName}</Text>
-                                    <Text className="text-surface-muted text-xs">{nextRide.data} às {nextRide.hora}</Text>
+                                    <Text className="text-surface-muted text-xs">{formatDate(nextRide.data)} às {nextRide.hora}</Text>
                                 </View>
                             </View>
-                            <View className="bg-green-100 px-2 py-1 rounded">
-                                <Text className="text-green-700 text-xs font-bold">{nextRide.hora}</Text>
-                            </View>
+                            <StatusBadge status={nextRide.status} />
                         </View>
 
                         <View className="flex-row items-center mb-4">
@@ -87,9 +120,11 @@ export default function PassengerDashboardPage({ navigate }: Props) {
 
                         <TouchableOpacity
                             className="w-full bg-primary py-3 rounded-lg items-center"
-                            onPress={() => navigate('PassengerAgenda')}
+                            onPress={() => navigate('PassengerRideDetails', { ride: nextRide, backTo: 'PassengerDashboard' })}
                         >
-                            <Text className="text-white font-bold">Ver Detalhes do Agendamento</Text>
+                            <Text className="text-white font-bold">
+                                {nextRide.status === 'aguardando_confirmacao' ? 'Ver Orçamento' : 'Ver Detalhes do Agendamento'}
+                            </Text>
                         </TouchableOpacity>
                     </View>
                 ) : (

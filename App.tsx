@@ -91,12 +91,12 @@ function AppNavigator() {
       {screen === 'NewBooking' && <NewBookingPage navigate={navigate} />}
       {screen === 'PassengerAgenda' && <PassengerAgendaPage navigate={navigate} />}
       {screen === 'PassengerHistory' && <PassengerHistoryPage navigate={navigate} />}
-      {screen === 'RideDetails' && <RideDetailsPage navigate={navigate} ride={navParams.ride} />}
+      {screen === 'RideDetails' && <RideDetailsPage navigate={navigate} ride={navParams.ride} backTo={navParams.backTo} />}
       {screen === 'DriverAddRide' && <DriverAddRidePage navigate={navigate} />}
       {screen === 'DriverPassengers' && <DriverPassengersPage navigate={navigate} />}
       {screen === 'EditProfile' && <EditProfilePage navigate={navigate} />}
       {screen === 'EditPrice' && <EditPricePage navigate={navigate} />}
-      {screen === 'PassengerRideDetails' && <PassengerRideDetailsPage navigate={navigate} ride={navParams.ride} />}
+      {screen === 'PassengerRideDetails' && <PassengerRideDetailsPage navigate={navigate} ride={navParams.ride} backTo={navParams.backTo} />}
       {screen === 'PassengerProfile' && <PassengerProfilePage navigate={navigate} />}
       {screen === 'Notifications' && <NotificationsPage navigate={navigate} />}
       {screen === 'UnavailablePeriods' && <UnavailablePeriodsPage navigate={navigate} />}

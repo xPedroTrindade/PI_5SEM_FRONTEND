@@ -12,6 +12,16 @@ interface Props {
     navigate: (screen: string, params?: Record<string, any>) => void;
 }
 
+// "Hoje, 14:30" ou "21/11, 08:00" (o next-ride pode ser de um dia futuro).
+function rideWhen(data: string, hora: string) {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    if (data === today) return `Hoje, ${hora}`;
+    const [, m, d] = data.split('-');
+    return `${d}/${m}, ${hora}`;
+}
+
 export default function DriverDashboardPage({ navigate }: Props) {
     const { driver, refreshDriver } = useAuth();
     const [isAvailable, setIsAvailable] = useState(driver?.disponivel ?? false);
@@ -31,7 +41,8 @@ export default function DriverDashboardPage({ navigate }: Props) {
                 api.get('/api/notifications/unread-count'),
             ]);
             setSummary(s.data);
-            setNextRide(n.data);
+            // next-ride responde null quando não há corrida confirmada/em andamento
+            setNextRide(n.data ?? null);
             setPendingCount(p.data.pendentes ?? 0);
             setUnreadCount(notif.data.count ?? 0);
         } catch {}
@@ -108,25 +119,31 @@ export default function DriverDashboardPage({ navigate }: Props) {
                 {nextRide ? (
                     <RideCard
                         passengerName={nextRide.passageiroNome}
-                        time={nextRide.hora}
+                        when={rideWhen(nextRide.data, nextRide.hora)}
                         distance={`${nextRide.distanciaKm} km`}
                         destination={nextRide.destino}
-                        onPressDetails={() => navigate('RideDetails', { ride: nextRide })}
+                        status={nextRide.status}
+                        onPressDetails={() => navigate('RideDetails', { ride: nextRide, backTo: 'DriverDashboard' })}
                     />
                 ) : (
                     <View className="bg-background-paper p-4 rounded-lg border border-surface-border mb-6">
-                        <Text className="text-surface-muted text-center">Nenhuma corrida agendada.</Text>
+                        <Text className="text-surface-muted text-center">Nenhuma corrida confirmada.</Text>
                     </View>
                 )}
 
-                {/* Botão de Solicitações Pendentes */}
+                {/* Pedidos de passageiros aguardando o orçamento do motorista */}
                 <TouchableOpacity
                     className="bg-primary flex-row items-center justify-between p-4 rounded-lg shadow-sm mb-6 mt-4"
                     onPress={() => navigate('BookingRequests')}
                 >
-                    <View className="flex-row items-center">
-                        <Ionicons name="notifications" size={24} color="#FDD835" />
-                        <Text className="text-white font-bold text-base ml-3">Pedidos Pendentes</Text>
+                    <View className="flex-row items-center flex-1">
+                        <Ionicons name="cash-outline" size={24} color="#FDD835" />
+                        <View className="ml-3 flex-1">
+                            <Text className="text-white font-bold text-base">Pedidos aguardando orçamento</Text>
+                            <Text className="text-gray-300 text-xs">
+                                {pendingCount > 0 ? 'Toque para enviar o orçamento' : 'Nenhum pedido novo'}
+                            </Text>
+                        </View>
                     </View>
                     {pendingCount > 0 && (
                         <View className="bg-red-500 w-6 h-6 rounded-full items-center justify-center">
