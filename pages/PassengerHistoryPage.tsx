@@ -54,9 +54,6 @@ export default function PassengerHistoryPage({ navigate }: Props) {
         return matchesSearch && matchesStatus;
     });
 
-    const statusLabel = (s: string): 'Concluída' | 'Cancelada' =>
-        s === 'concluida' ? 'Concluída' : 'Cancelada';
-
     return (
         <SafeAreaView className="flex-1 bg-background">
 
@@ -102,7 +99,7 @@ export default function PassengerHistoryPage({ navigate }: Props) {
                             pickup={ride.origem}
                             dropoff={ride.destino}
                             price={ride.valor?.toFixed(2).replace('.', ',') ?? '0,00'}
-                            status={statusLabel(ride.status)}
+                            status={ride.status}
                             onPress={() => navigate('PassengerRideDetails', { ride })}
                         />
                     ))

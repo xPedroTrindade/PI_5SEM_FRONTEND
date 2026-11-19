@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import api from '../config/api';
 
 interface Props {
-    navigate: (screen: string) => void;
+    navigate: (screen: string, params?: Record<string, any>) => void;
 }
 
 export default function DriverAgendaPage({ navigate }: Props) {
@@ -74,13 +74,6 @@ export default function DriverAgendaPage({ navigate }: Props) {
         setCurrentDate(new Date(year, month - 1, 1));
         setSelectedDay(1);
     };
-
-    function statusLabel(status: string) {
-        if (status === 'concluida') return 'Concluída';
-        if (status === 'em_andamento') return 'Em andamento';
-        if (status === 'cancelada') return 'Cancelada';
-        return 'Confirmada';
-    }
 
     return (
         <SafeAreaView className="flex-1 bg-background">
@@ -151,7 +144,8 @@ export default function DriverAgendaPage({ navigate }: Props) {
                             passengerName={ride.passageiroNome}
                             rideType="Padrão"
                             location={ride.origem}
-                            status={statusLabel(ride.status)}
+                            status={ride.status}
+                            onPress={() => navigate('RideDetails', { ride, backTo: 'DriverAgenda' })}
                         />
                     ))
                 ) : (

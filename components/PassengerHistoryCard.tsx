@@ -11,7 +11,8 @@ interface PassengerHistoryCardProps {
     pickup: string;
     dropoff: string;
     price: string;
-    status: 'Concluída' | 'Cancelada';
+    // Status da corrida como vem da API.
+    status: string;
     onPress: () => void;
 }
 

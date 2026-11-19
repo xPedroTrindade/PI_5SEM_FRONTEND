@@ -39,6 +39,11 @@ export default function DriverHistoryPage({ navigate }: Props) {
         return `${d}/${m} - ${hora}`;
     }
 
+    // Valores monetários vêm como número; campos nulos não vêm no JSON.
+    function formatBRL(v?: number) {
+        return (v ?? 0).toFixed(2).replace('.', ',');
+    }
+
     const concluded = rides.filter(r => r.status === 'concluida');
 
     return (
@@ -85,9 +90,9 @@ export default function DriverHistoryPage({ navigate }: Props) {
                             passengerName={ride.passageiroNome}
                             dateTime={formatDate(ride.data, ride.hora)}
                             distance={`${ride.distanciaKm} km`}
-                            totalPrice={ride.valor?.toFixed(2).replace('.', ',') ?? '0,00'}
-                            netProfit={ride.valor?.toFixed(2).replace('.', ',') ?? '0,00'}
-                            status={ride.status === 'concluida' ? 'Concluída' : 'Cancelada'}
+                            totalPrice={formatBRL(ride.valor)}
+                            netProfit={formatBRL(ride.lucroLiquido ?? ride.valor)}
+                            status={ride.status}
                         />
                     ))
                 ) : (
