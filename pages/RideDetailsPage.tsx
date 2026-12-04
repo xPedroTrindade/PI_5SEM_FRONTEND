@@ -18,6 +18,9 @@ interface Props {
     backTo?: string;
 }
 
+// Corridas que ainda não começaram podem ser editadas (data, horário, endereços, valor).
+const EDITAVEIS = ['aguardando_orcamento', 'aguardando_confirmacao', 'confirmada'];
+
 function formatBRL(v?: number) {
     return `R$ ${(v ?? 0).toFixed(2).replace('.', ',')}`;
 }
@@ -156,6 +159,12 @@ export default function RideDetailsPage({ navigate, ride, backTo = 'DriverDashbo
                     icon="flag"
                     onPress={() => changeStatus('concluida', 'Concluída!', 'Corrida finalizada. O lucro entrou no seu histórico.')}
                 />
+            )}
+
+            {/* Editar: só antes de começar (o servidor confere de novo) */}
+            {!busy && EDITAVEIS.includes(ride.status) && (
+                <PrimaryButton title="Editar corrida" icon="create-outline" variant="outline"
+                    onPress={() => navigate('EditRide', { ride, backTo })} style={{ marginTop: 12 }} />
             )}
 
             {!busy && isActive(ride.status) && (

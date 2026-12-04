@@ -11,7 +11,7 @@ const ITEMS: BottomNavItem[] = [
     { screen: 'DriverDashboard', label: 'Início', icon: 'home-outline', iconActive: 'home' },
     { screen: 'DriverAgenda', label: 'Agenda', icon: 'calendar-outline', iconActive: 'calendar' },
     { screen: 'Calculator', label: 'Calcular', icon: 'calculator-outline', iconActive: 'calculator' },
-    { screen: 'DriverHistory', label: 'Histórico', icon: 'time-outline', iconActive: 'time' },
+    { screen: 'DriverRides', label: 'Corridas', icon: 'car-outline', iconActive: 'car' },
     { screen: 'DriverSettings', label: 'Perfil', icon: 'person-circle-outline', iconActive: 'person-circle' },
 ];
 

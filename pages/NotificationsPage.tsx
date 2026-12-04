@@ -81,6 +81,7 @@ export default function NotificationsPage({ navigate }: Props) {
         if (tipo === 'corrida_aceita') return 'navigate-circle-outline';
         if (tipo === 'corrida_concluida') return 'trophy-outline';
         if (tipo === 'corrida_cancelada') return 'close-circle-outline';
+        if (tipo === 'corrida_alterada') return 'create-outline';
         return 'notifications-outline';
     }
 

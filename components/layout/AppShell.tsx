@@ -28,7 +28,8 @@ const DRIVER_NAV: NavItem[] = [
     { screen: 'BookingRequests', label: 'Pedidos', icon: 'cash-outline', iconActive: 'cash' },
     { screen: 'DriverAgenda', label: 'Agenda', icon: 'calendar-outline', iconActive: 'calendar', children: ['RideDetails', 'DriverAddRide'] },
     { screen: 'Calculator', label: 'Calculadora', icon: 'calculator-outline', iconActive: 'calculator' },
-    { screen: 'DriverHistory', label: 'Histórico', icon: 'time-outline', iconActive: 'time' },
+    // Central de corridas (próximas, aguardando, histórico) com edição.
+    { screen: 'DriverRides', label: 'Corridas', icon: 'car-outline', iconActive: 'car', children: ['EditRide', 'DriverHistory'] },
     {
         screen: 'DriverSettings', label: 'Perfil', icon: 'person-circle-outline', iconActive: 'person-circle',
         children: ['EditProfile', 'EditPrice', 'CarRegistration', 'DriverPassengers', 'UnavailablePeriods'],

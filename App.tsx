@@ -25,6 +25,8 @@ import NewBookingPage from './pages/NewBookingPage';
 import PassengerAgendaPage from './pages/PassengerAgendaPage';
 import PassengerHistoryPage from './pages/PassengerHistoryPage';
 import RideDetailsPage from './pages/RideDetailsPage';
+import DriverRidesPage from './pages/DriverRidesPage';
+import EditRidePage from './pages/EditRidePage';
 import DriverAddRidePage from './pages/DriverAddRidePage';
 import DriverPassengersPage from './pages/DriverPassengersPage';
 import EditProfilePage from './pages/EditProfilePage';
@@ -38,7 +40,7 @@ import UnavailablePeriodsPage from './pages/UnavailablePeriodsPage';
 type Screen =
   | 'Login' | 'Register' | 'Forgot' | 'About'
   | 'DriverDashboard' | 'BookingRequests' | 'Calculator'
-  | 'DriverAgenda' | 'CarRegistration' | 'DriverHistory'
+  | 'DriverAgenda' | 'CarRegistration' | 'DriverHistory' | 'DriverRides' | 'EditRide'
   | 'DriverSettings' | 'DriverAddRide' | 'DriverPassengers' | 'EditProfile' | 'EditPrice'
   | 'PassengerDashboard' | 'NewBooking' | 'PassengerAgenda'
   | 'PassengerHistory' | 'RideDetails' | 'PassengerRideDetails'
@@ -89,6 +91,8 @@ function AppNavigator() {
       {screen === 'DriverAgenda' && <DriverAgendaPage navigate={navigate} />}
       {screen === 'CarRegistration' && <CarRegistrationPage navigate={navigate} />}
       {screen === 'DriverHistory' && <DriverHistoryPage navigate={navigate} />}
+      {screen === 'DriverRides' && <DriverRidesPage navigate={navigate} />}
+      {screen === 'EditRide' && <EditRidePage navigate={navigate} ride={navParams.ride} backTo={navParams.backTo} />}
       {screen === 'DriverSettings' && <DriverSettingsPage navigate={navigate} />}
       {screen === 'PassengerDashboard' && <PassengerDashboardPage navigate={navigate} />}
       {screen === 'NewBooking' && <NewBookingPage navigate={navigate} />}
