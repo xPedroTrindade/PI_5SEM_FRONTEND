@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, SafeAreaView, ScrollView, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, SafeAreaView, ScrollView, TextInput, ActivityIndicator, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { PassengerHistoryCard } from '../components/PassengerHistoryCard';
 import { PassengerBottomNav } from '../components/PassengerBottomNav';
@@ -7,12 +7,15 @@ import { EmptyState } from '../components/EmptyState';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../config/api';
+import { DriverHeader } from '../components/DriverHeader';
+import { useResponsive, contentPadding } from '../hooks/useResponsive';
 
 interface Props {
     navigate: (screen: string, params?: Record<string, any>) => void;
 }
 
 export default function PassengerHistoryPage({ navigate }: Props) {
+    const { isDesktop } = useResponsive();
     const { user } = useAuth();
     const [searchQuery, setSearchQuery] = useState('');
     const [filterStatus, setFilterStatus] = useState('Todas');
@@ -56,26 +59,26 @@ export default function PassengerHistoryPage({ navigate }: Props) {
 
     return (
         <SafeAreaView className="flex-1 bg-background">
-
-            {/* Cabeçalho com Barra de Pesquisa */}
-            <View className="bg-primary pt-12 pb-6 px-4 shadow-sm rounded-b-[40px] z-10">
-                <Text className="text-white text-2xl font-bold mb-4 ml-2">Histórico</Text>
-
-                <View className="flex-row items-center bg-white/20 rounded-2xl px-4 py-3 mx-2">
-                    <Ionicons name="search" size={20} color="#ffffff" />
+            <DriverHeader title="Histórico" showBackButton={!isDesktop} onBackPress={() => navigate('PassengerDashboard')}>
+                <View
+                    className={`flex-row items-center rounded-xl px-4 ${isDesktop ? 'bg-background-paper border border-surface-border' : ''}`}
+                    style={[{ minHeight: 48 }, isDesktop ? null : { backgroundColor: 'rgba(255,255,255,0.14)' }]}
+                >
+                    <Ionicons name="search" size={20} color={isDesktop ? '#646A8A' : '#FFFFFF'} />
                     <TextInput
-                        className="flex-1 text-white ml-2 font-medium"
-                        placeholder="Buscar por motorista ou destino..."
-                        placeholderTextColor="#E0E0E0"
+                        className={`flex-1 ml-2 text-base ${isDesktop ? 'text-ink' : 'text-white'}`}
+                        placeholder="Buscar por motorista ou destino"
+                        placeholderTextColor={isDesktop ? '#8A8FAD' : '#C9CCEB'}
+                        accessibilityLabel="Buscar por motorista ou destino"
                         value={searchQuery}
                         onChangeText={setSearchQuery}
+                        style={[{ paddingVertical: 12, minWidth: 0 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null]}
                     />
                 </View>
-            </View>
+            </DriverHeader>
 
-            <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
-
-                <View className="mb-6 mt-2">
+            <ScrollView contentContainerStyle={contentPadding(isDesktop)} showsVerticalScrollIndicator={false}>
+                <View className="mb-5" style={isDesktop ? { maxWidth: 480 } : undefined}>
                     <SegmentedControl
                         options={['Todas', 'Concluídas', 'Canceladas']}
                         selectedValue={filterStatus}
@@ -83,40 +86,35 @@ export default function PassengerHistoryPage({ navigate }: Props) {
                     />
                 </View>
 
-                <Text className="text-surface-muted font-bold mb-4 uppercase tracking-wider text-xs">
-                    {filterStatus === 'Todas' ? 'Todas as Viagens' : `Viagens ${filterStatus}`}
-                </Text>
-
                 {loading ? (
                     <ActivityIndicator size="large" color="#1A237E" style={{ marginTop: 20 }} />
                 ) : filteredRides.length > 0 ? (
-                    filteredRides.map((ride) => (
-                        <PassengerHistoryCard
-                            key={ride._id}
-                            driverName={driverName(ride)}
-                            date={formatDate(ride.data)}
-                            time={ride.hora}
-                            pickup={ride.origem}
-                            dropoff={ride.destino}
-                            price={ride.valor?.toFixed(2).replace('.', ',') ?? '0,00'}
-                            status={ride.status}
-                            onPress={() => navigate('PassengerRideDetails', { ride })}
-                        />
-                    ))
+                    <View style={isDesktop ? { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 } : undefined}>
+                        {filteredRides.map((ride) => (
+                            <View key={ride._id} style={isDesktop ? { width: '50%', paddingHorizontal: 6 } : undefined}>
+                                <PassengerHistoryCard
+                                    driverName={driverName(ride)}
+                                    date={formatDate(ride.data)}
+                                    time={ride.hora}
+                                    pickup={ride.origem}
+                                    dropoff={ride.destino}
+                                    price={ride.valor?.toFixed(2).replace('.', ',') ?? '0,00'}
+                                    status={ride.status}
+                                    onPress={() => navigate('PassengerRideDetails', { ride })}
+                                />
+                            </View>
+                        ))}
+                    </View>
                 ) : (
                     <EmptyState
                         iconName="search-outline"
                         title="Nenhuma corrida encontrada"
-                        description={searchQuery ? `Não encontramos resultados para "${searchQuery}".` : `Você não tem viagens ${filterStatus.toLowerCase()}.`}
+                        description={searchQuery ? `Nenhum resultado para "${searchQuery}".` : `Você não tem viagens ${filterStatus === 'Todas' ? 'encerradas' : filterStatus.toLowerCase()}.`}
                     />
                 )}
             </ScrollView>
 
-            {/* Bottom Nav */}
-            <View className="absolute bottom-0 left-0 right-0">
-                <PassengerBottomNav currentScreen="PassengerHistory" navigate={navigate} />
-            </View>
-
+            <PassengerBottomNav currentScreen="PassengerHistory" navigate={navigate} />
         </SafeAreaView>
     );
 }

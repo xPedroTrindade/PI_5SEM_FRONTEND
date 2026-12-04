@@ -3,8 +3,12 @@ import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicat
 import { Ionicons } from '@expo/vector-icons';
 import { AgendaRideCard } from '../components/AgendaRideCard';
 import { DriverBottomNav } from '../components/DriverBottomNav';
+import { DriverHeader } from '../components/DriverHeader';
 import { EmptyState } from '../components/EmptyState';
+import { PrimaryButton } from '../components/PrimaryButton';
+import { MonthDayStrip, MONTH_NAMES } from '../components/MonthDayStrip';
 import { useAuth } from '../contexts/AuthContext';
+import { useResponsive, contentPadding } from '../hooks/useResponsive';
 import api from '../config/api';
 
 interface Props {
@@ -13,6 +17,7 @@ interface Props {
 
 export default function DriverAgendaPage({ navigate }: Props) {
     const { driver } = useAuth();
+    const { isDesktop } = useResponsive();
     const [currentDate, setCurrentDate] = useState(new Date());
     const [selectedDay, setSelectedDay] = useState(new Date().getDate());
     const [daysWithRides, setDaysWithRides] = useState<number[]>([]);
@@ -21,19 +26,6 @@ export default function DriverAgendaPage({ navigate }: Props) {
 
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
-
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const monthNames = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-    const weekDaysShort = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-
-    const daysArray = Array.from({ length: daysInMonth }, (_, i) => {
-        const d = new Date(year, month, i + 1);
-        return {
-            day: i + 1,
-            weekDay: weekDaysShort[d.getDay()],
-            hasRide: daysWithRides.includes(i + 1),
-        };
-    });
 
     const loadSchedule = useCallback(async () => {
         if (!driver?.driverId) return;
@@ -77,62 +69,28 @@ export default function DriverAgendaPage({ navigate }: Props) {
 
     return (
         <SafeAreaView className="flex-1 bg-background">
+            <DriverHeader title="Agenda" showBackButton={!isDesktop} onBackPress={() => navigate('DriverDashboard')}>
+                <MonthDayStrip
+                    year={year}
+                    month={month}
+                    selectedDay={selectedDay}
+                    daysWithRides={daysWithRides}
+                    onPrevMonth={handlePrevMonth}
+                    onNextMonth={handleNextMonth}
+                    onSelectDay={setSelectedDay}
+                    light={isDesktop}
+                />
+            </DriverHeader>
 
-            {/* Cabeçalho Fixo e Seletor de Mês */}
-            <View className="bg-primary pt-12 pb-4 shadow-sm rounded-b-[40px] z-10">
-                <View className="flex-row items-center px-4 mb-2">
-                    <TouchableOpacity onPress={() => navigate('DriverDashboard')} className="p-2">
-                        <Ionicons name="arrow-back" size={24} color="#ffffff" />
-                    </TouchableOpacity>
-                    <Text className="text-white text-xl font-bold ml-2">Minha Agenda</Text>
+            <ScrollView contentContainerStyle={contentPadding(isDesktop, { paddingBottom: 110 })} showsVerticalScrollIndicator={false}>
+                <View className="flex-row items-center justify-between mb-4">
+                    <Text className="text-ink font-bold text-lg">{selectedDay} de {MONTH_NAMES[month].toLowerCase()}</Text>
+                    {isDesktop && (
+                        <View style={{ width: 220 }}>
+                            <PrimaryButton title="Nova corrida" icon="add" onPress={() => navigate('DriverAddRide')} style={{ marginTop: 0 }} />
+                        </View>
+                    )}
                 </View>
-
-                {/* Seletor de Mês/Ano */}
-                <View className="flex-row justify-between items-center px-6 mb-4">
-                    <TouchableOpacity onPress={handlePrevMonth} className="p-2 bg-primary-light rounded-full">
-                        <Ionicons name="chevron-back" size={20} color="#FDD835" />
-                    </TouchableOpacity>
-
-                    <Text className="text-white text-lg font-bold">
-                        {monthNames[month]} {year}
-                    </Text>
-
-                    <TouchableOpacity onPress={handleNextMonth} className="p-2 bg-primary-light rounded-full">
-                        <Ionicons name="chevron-forward" size={20} color="#FDD835" />
-                    </TouchableOpacity>
-                </View>
-
-                {/* Calendário Semanal Horizontal Dinâmico */}
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
-                    {daysArray.map((item) => {
-                        const isSelected = selectedDay === item.day;
-                        return (
-                            <TouchableOpacity
-                                key={item.day}
-                                onPress={() => setSelectedDay(item.day)}
-                                className={`items-center justify-center w-14 h-16 rounded-xl mr-3 ${isSelected ? 'bg-accent' : 'bg-primary-light'}`}
-                            >
-                                <Text className={`text-[10px] font-bold uppercase ${isSelected ? 'text-primary' : 'text-surface-muted'}`}>
-                                    {item.weekDay}
-                                </Text>
-                                <Text className={`text-xl font-bold ${isSelected ? 'text-primary' : 'text-white'}`}>
-                                    {item.day}
-                                </Text>
-
-                                {item.hasRide && (
-                                    <View className={`w-1.5 h-1.5 rounded-full mt-1 ${isSelected ? 'bg-primary' : 'bg-accent'}`} />
-                                )}
-                            </TouchableOpacity>
-                        );
-                    })}
-                </ScrollView>
-            </View>
-
-            {/* Lista de Corridas do Dia */}
-            <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
-                <Text className="text-surface-muted font-bold mb-4 uppercase tracking-wider text-xs">
-                    Corridas para {selectedDay} de {monthNames[month]}
-                </Text>
 
                 {loadingRides ? (
                     <ActivityIndicator size="large" color="#1A237E" style={{ marginTop: 20 }} />
@@ -151,26 +109,28 @@ export default function DriverAgendaPage({ navigate }: Props) {
                 ) : (
                     <EmptyState
                         iconName="calendar-clear-outline"
-                        title="Dia Livre"
-                        description="Você não possui corridas agendadas para este dia."
+                        title="Dia livre"
+                        description="Você não tem corridas neste dia. Toque em Nova corrida para registrar uma."
                     />
                 )}
             </ScrollView>
 
-            {/* Floating Action Button (+) */}
-            <TouchableOpacity
-                className="absolute bottom-20 right-6 w-16 h-16 bg-accent rounded-full items-center justify-center shadow-lg border border-accent-light"
-                onPress={() => navigate('DriverAddRide')}
-                activeOpacity={0.8}
-            >
-                <Ionicons name="add" size={32} color="#1A237E" />
-            </TouchableOpacity>
+            {/* Botão flutuante (celular): fica acima da barra inferior, sem cobrir o conteúdo */}
+            {!isDesktop && (
+                <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Nova corrida"
+                    className="absolute bg-accent rounded-2xl flex-row items-center justify-center px-5"
+                    style={{ right: 20, bottom: 96, height: 56, elevation: 4, shadowColor: '#0E1452', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}
+                    onPress={() => navigate('DriverAddRide')}
+                    activeOpacity={0.85}
+                >
+                    <Ionicons name="add" size={24} color="#1A237E" />
+                    <Text className="text-primary font-bold text-base ml-1">Nova corrida</Text>
+                </TouchableOpacity>
+            )}
 
-            {/* Bottom Nav */}
-            <View className="absolute bottom-0 left-0 right-0">
-                <DriverBottomNav currentScreen="DriverAgenda" navigate={navigate} />
-            </View>
-
+            <DriverBottomNav currentScreen="DriverAgenda" navigate={navigate} />
         </SafeAreaView>
     );
 }

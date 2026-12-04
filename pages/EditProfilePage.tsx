@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, SafeAreaView, ScrollView } from 'react-native';
+import { Alert } from '../utils/alert';
 import { CustomInput } from '../components/CustomInput';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { DriverHeader } from '../components/DriverHeader';
 import { useAuth } from '../contexts/AuthContext';
+import { useResponsive, contentPadding } from '../hooks/useResponsive';
 import api from '../config/api';
 
 interface Props {
@@ -12,6 +14,7 @@ interface Props {
 
 export default function EditProfilePage({ navigate }: Props) {
     const { user } = useAuth();
+    const { isDesktop } = useResponsive();
     const [name, setName] = useState(user?.nome ?? '');
     const [phone, setPhone] = useState('');
     const [loading, setLoading] = useState(false);
@@ -34,29 +37,32 @@ export default function EditProfilePage({ navigate }: Props) {
 
     return (
         <SafeAreaView className="flex-1 bg-background">
-            <View className="flex-row items-center bg-primary pt-12 pb-6 px-4 shadow-sm rounded-b-[40px]">
-                <TouchableOpacity onPress={() => navigate('DriverSettings')} className="p-2">
-                    <Ionicons name="arrow-back" size={24} color="#ffffff" />
-                </TouchableOpacity>
-                <Text className="text-white text-xl font-bold ml-2">Meus Dados</Text>
-            </View>
+            <DriverHeader title="Meus dados" showBackButton onBackPress={() => navigate('DriverSettings')} />
 
-            <ScrollView contentContainerStyle={{ padding: 20 }}>
-                <Text className="text-surface-muted mb-6">Mantenha seus dados de contato atualizados para que os passageiros possam te identificar.</Text>
+            <ScrollView contentContainerStyle={contentPadding(isDesktop)} keyboardShouldPersistTaps="handled">
+                <View className="bg-background-paper rounded-2xl border border-surface-border p-5" style={isDesktop ? { maxWidth: 620 } : undefined}>
+                    <Text className="text-surface-muted text-base mb-5">Seus dados de contato aparecem para os passageiros.</Text>
 
-                <Text className="text-primary font-bold mb-2 ml-1">Nome Completo</Text>
-                <CustomInput iconName="person-outline" value={name} onChangeText={setName} placeholder="Seu nome" />
+                    <CustomInput label="Nome completo" iconName="person-outline" value={name} onChangeText={setName} placeholder="Seu nome" />
+                    <CustomInput
+                        label="Email"
+                        hint="O email é usado para entrar e não pode ser alterado aqui."
+                        iconName="mail-outline"
+                        value={user?.email ?? ''}
+                        editable={false}
+                        placeholder="Seu email"
+                    />
+                    <CustomInput
+                        label="Telefone (WhatsApp)"
+                        hint="Deixe em branco para manter o atual."
+                        iconName="call-outline"
+                        value={phone}
+                        onChangeText={setPhone}
+                        placeholder="(19) 99999-9999"
+                        keyboardType="phone-pad"
+                    />
 
-                <Text className="text-primary font-bold mb-2 ml-1 mt-4">E-mail</Text>
-                <CustomInput iconName="mail-outline" value={user?.email ?? ''} editable={false} placeholder="Seu e-mail" />
-
-                <Text className="text-primary font-bold mb-2 ml-1 mt-4">Telefone / WhatsApp</Text>
-                <CustomInput iconName="call-outline" value={phone} onChangeText={setPhone} placeholder="Seu telefone" keyboardType="phone-pad" />
-
-                <View className="mt-8">
-                    {loading
-                        ? <ActivityIndicator size="large" color="#1A237E" />
-                        : <PrimaryButton title="Salvar Alterações" onPress={handleSave} />}
+                    <PrimaryButton title="Salvar alterações" onPress={handleSave} loading={loading} />
                 </View>
             </ScrollView>
         </SafeAreaView>

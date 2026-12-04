@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, SafeAreaView, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { Alert } from '../utils/alert';
 import { CustomInput } from '../components/CustomInput';
 import { CustomCheckbox } from '../components/CustomCheckbox';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { DriverHeader } from '../components/DriverHeader';
 import { useAuth } from '../contexts/AuthContext';
+import { useResponsive, contentPadding } from '../hooks/useResponsive';
 import api from '../config/api';
 
 interface Props {
@@ -13,6 +15,7 @@ interface Props {
 
 export default function CarRegistrationPage({ navigate }: Props) {
     const { driver } = useAuth();
+    const { isDesktop } = useResponsive();
     const [vehicleId, setVehicleId] = useState<string | null>(null);
     const [carModel, setCarModel] = useState('');
     const [licensePlate, setLicensePlate] = useState('');
@@ -78,103 +81,53 @@ export default function CarRegistrationPage({ navigate }: Props) {
         }
     }
 
+    const header = <DriverHeader title="Meu veículo" showBackButton onBackPress={() => navigate('DriverSettings')} />;
+
     if (fetching) {
         return (
-            <SafeAreaView className="flex-1 bg-background items-center justify-center">
-                <ActivityIndicator size="large" color="#1A237E" />
+            <SafeAreaView className="flex-1 bg-background">
+                {header}
+                <View className="flex-1 items-center justify-center">
+                    <ActivityIndicator size="large" color="#1A237E" />
+                </View>
             </SafeAreaView>
         );
     }
 
     return (
         <SafeAreaView className="flex-1 bg-background">
-            {/* Cabeçalho com botão de voltar */}
-            <View className="flex-row items-center bg-primary pt-12 pb-6 px-4 shadow-sm rounded-b-3xl z-10">
-                <TouchableOpacity onPress={() => navigate('DriverSettings')} className="p-2">
-                    <Ionicons name="arrow-back" size={24} color="#ffffff" />
-                </TouchableOpacity>
-                <Text className="text-white text-xl font-bold ml-2">Dados do Veículo</Text>
-            </View>
+            {header}
 
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={{ flex: 1 }}
-            >
-                <ScrollView contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator={false}>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+                <ScrollView contentContainerStyle={contentPadding(isDesktop)} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                    <View style={isDesktop ? { maxWidth: 720 } : undefined}>
+                        <Text className="text-surface-muted text-base mb-5">
+                            O consumo do carro entra no cálculo de combustível das suas corridas.
+                        </Text>
 
-                    <Text className="text-gray-600 font-medium mb-6">
-                        Preencha os detalhes do seu carro para que os passageiros saibam o que você pode transportar.
-                    </Text>
-
-                    {/* Informações Básicas */}
-                    <Text className="text-primary font-bold text-lg mb-3">Informações Básicas</Text>
-                    <CustomInput
-                        iconName="car-sport-outline"
-                        placeholder="Modelo do Carro (ex: Onix, HB20)"
-                        value={carModel}
-                        onChangeText={setCarModel}
-                    />
-
-                    <CustomInput
-                        iconName="barcode-outline"
-                        placeholder="Placa do Veículo"
-                        autoCapitalize="characters"
-                        value={licensePlate}
-                        onChangeText={setLicensePlate}
-                    />
-
-                    <View className="flex-row justify-between">
-                        <View className="flex-1 mr-2">
-                            <CustomInput
-                                iconName="people-outline"
-                                placeholder="Passageiros"
-                                keyboardType="numeric"
-                                value={capacity}
-                                onChangeText={setCapacity}
-                            />
+                        <View className="bg-background-paper rounded-2xl border border-surface-border p-5 mb-4">
+                            <Text className="text-ink font-bold text-lg mb-4">Dados do carro</Text>
+                            <CustomInput label="Modelo" iconName="car-sport-outline" placeholder="Ex.: Onix, HB20" value={carModel} onChangeText={setCarModel} />
+                            <CustomInput label="Placa" iconName="barcode-outline" placeholder="ABC1D23" autoCapitalize="characters" value={licensePlate} onChangeText={setLicensePlate} />
+                            <View className="flex-row" style={{ gap: 12 }}>
+                                <View className="flex-1">
+                                    <CustomInput label="Lugares" iconName="people-outline" placeholder="4" keyboardType="numeric" value={capacity} onChangeText={setCapacity} />
+                                </View>
+                                <View className="flex-1">
+                                    <CustomInput label="Consumo (km/L)" iconName="speedometer-outline" placeholder="12,5" keyboardType="numeric" value={fuelConsumption} onChangeText={setFuelConsumption} />
+                                </View>
+                            </View>
                         </View>
-                        <View className="flex-1 ml-2">
-                            <CustomInput
-                                iconName="speedometer-outline"
-                                placeholder="Consumo (km/L)"
-                                keyboardType="numeric"
-                                value={fuelConsumption}
-                                onChangeText={setFuelConsumption}
-                            />
+
+                        <View className="bg-background-paper rounded-2xl border border-surface-border p-5 mb-4">
+                            <Text className="text-ink font-bold text-lg mb-4">O que você aceita levar</Text>
+                            <CustomCheckbox label="Pets" iconName="paw-outline" isChecked={acceptsPets} onToggle={() => setAcceptsPets(!acceptsPets)} />
+                            <CustomCheckbox label="Cadeirinha de criança" iconName="body-outline" isChecked={acceptsChildSeat} onToggle={() => setAcceptsChildSeat(!acceptsChildSeat)} />
+                            <CustomCheckbox label="Pequenos volumes" iconName="cube-outline" isChecked={acceptsVolume} onToggle={() => setAcceptsVolume(!acceptsVolume)} />
                         </View>
+
+                        <PrimaryButton title="Salvar veículo" onPress={handleSave} loading={loading} />
                     </View>
-
-                    {/* Tipos de Carga / Diferenciais */}
-                    <Text className="text-primary font-bold text-lg mt-4 mb-3">Diferenciais e Cargas</Text>
-
-                    <CustomCheckbox
-                        label="Aceita Pets (Banho e Tosa)"
-                        iconName="paw-outline"
-                        isChecked={acceptsPets}
-                        onToggle={() => setAcceptsPets(!acceptsPets)}
-                    />
-
-                    <CustomCheckbox
-                        label="Possui Cadeirinha de Criança"
-                        iconName="body-outline"
-                        isChecked={acceptsChildSeat}
-                        onToggle={() => setAcceptsChildSeat(!acceptsChildSeat)}
-                    />
-
-                    <CustomCheckbox
-                        label="Aceita Pequenos Volumes/Cargas"
-                        iconName="cube-outline"
-                        isChecked={acceptsVolume}
-                        onToggle={() => setAcceptsVolume(!acceptsVolume)}
-                    />
-
-                    {/* Botão de Salvar */}
-                    <View className="mt-8 mb-6">
-                        {loading
-                            ? <ActivityIndicator size="large" color="#1A237E" />
-                            : <PrimaryButton title="Salvar Dados do Veículo" onPress={handleSave} />}
-                    </View>
-
                 </ScrollView>
             </KeyboardAvoidingView>
         </SafeAreaView>

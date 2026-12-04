@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, SafeAreaView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, SafeAreaView, ScrollView } from 'react-native';
+import { Alert } from '../utils/alert';
 import { CustomInput } from '../components/CustomInput';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { DriverHeader } from '../components/DriverHeader';
 import { useAuth } from '../contexts/AuthContext';
+import { useResponsive, contentPadding } from '../hooks/useResponsive';
 import api from '../config/api';
 
 interface Props {
@@ -12,6 +14,7 @@ interface Props {
 
 export default function EditPricePage({ navigate }: Props) {
     const { driver } = useAuth();
+    const { isDesktop } = useResponsive();
     const [price, setPrice] = useState(driver?.precoKm ? driver.precoKm.toString().replace('.', ',') : '');
     const [loading, setLoading] = useState(false);
 
@@ -34,40 +37,27 @@ export default function EditPricePage({ navigate }: Props) {
 
     return (
         <SafeAreaView className="flex-1 bg-background">
-            <View className="flex-row items-center bg-primary pt-12 pb-6 px-4 shadow-sm rounded-b-[40px]">
-                <TouchableOpacity onPress={() => navigate('DriverSettings')} className="p-2">
-                    <Ionicons name="arrow-back" size={24} color="#ffffff" />
-                </TouchableOpacity>
-                <Text className="text-white text-xl font-bold ml-2">Configurar Preço</Text>
-            </View>
+            <DriverHeader title="Preço por km" showBackButton onBackPress={() => navigate('DriverSettings')} />
 
-            <View className="p-6">
-                <Text className="text-surface-muted mb-8">
-                    Este valor será a base para o cálculo das suas corridas. Você pode alterá-lo a qualquer momento de acordo com seus custos.
-                </Text>
-
-                <View className="bg-background-paper p-6 rounded-3xl shadow-sm border border-surface-border items-center">
-                    <Text className="text-primary font-bold text-lg mb-4">Valor por KM Rodado</Text>
-                    <View className="w-full">
-                        <CustomInput
-                            iconName="cash-outline"
-                            value={price}
-                            onChangeText={setPrice}
-                            placeholder="Ex: 3,50"
-                            keyboardType="numeric"
-                        />
-                    </View>
-                    <Text className="text-surface-muted text-xs mt-2 text-center">
-                        Nota: Este valor reflete o quanto você deseja receber brutos por cada quilômetro de trajeto.
+            <ScrollView contentContainerStyle={contentPadding(isDesktop)} keyboardShouldPersistTaps="handled">
+                <View className="bg-background-paper rounded-2xl border border-surface-border p-5" style={isDesktop ? { maxWidth: 560 } : undefined}>
+                    <Text className="text-ink-soft text-base mb-5 leading-6">
+                        É o valor bruto que você quer receber por quilômetro. Ele é usado para sugerir o preço dos orçamentos.
                     </Text>
-                </View>
 
-                <View className="mt-10">
-                    {loading
-                        ? <ActivityIndicator size="large" color="#1A237E" />
-                        : <PrimaryButton title="Atualizar Preço" onPress={handleSave} />}
+                    <CustomInput
+                        label="Valor por km (R$)"
+                        hint="Exemplo: 3,50 numa corrida de 20 km sugere R$ 70,00."
+                        iconName="cash-outline"
+                        value={price}
+                        onChangeText={setPrice}
+                        placeholder="3,50"
+                        keyboardType="numeric"
+                    />
+
+                    <PrimaryButton title="Salvar preço" onPress={handleSave} loading={loading} />
                 </View>
-            </View>
+            </ScrollView>
         </SafeAreaView>
     );
 }

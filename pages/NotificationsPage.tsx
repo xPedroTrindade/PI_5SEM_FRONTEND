@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { DriverHeader } from '../components/DriverHeader';
+import { EmptyState } from '../components/EmptyState';
+import { useResponsive, contentPadding } from '../hooks/useResponsive';
 import api from '../config/api';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -10,6 +13,7 @@ interface Props {
 
 export default function NotificationsPage({ navigate }: Props) {
     const { user, driver } = useAuth();
+    const { isDesktop } = useResponsive();
     const isDriver = user?.tipo === 'motorista';
     const home = isDriver ? 'DriverDashboard' : 'PassengerDashboard';
     const [notifications, setNotifications] = useState<any[]>([]);
@@ -84,57 +88,59 @@ export default function NotificationsPage({ navigate }: Props) {
         const date = new Date(dateStr);
         const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
         if (diffMin < 1) return 'agora';
-        if (diffMin < 60) return `${diffMin}min atrás`;
+        if (diffMin < 60) return `há ${diffMin} min`;
         const diffH = Math.floor(diffMin / 60);
-        if (diffH < 24) return `${diffH}h atrás`;
-        return `${Math.floor(diffH / 24)}d atrás`;
+        if (diffH < 24) return `há ${diffH} h`;
+        const diffD = Math.floor(diffH / 24);
+        return `há ${diffD} ${diffD === 1 ? 'dia' : 'dias'}`;
     }
 
     const unreadCount = notifications.filter(n => !n.lida).length;
 
     return (
         <SafeAreaView className="flex-1 bg-background">
-            <View className="flex-row items-center justify-between bg-primary pt-12 pb-6 px-4 shadow-sm rounded-b-[40px]">
-                <View className="flex-row items-center">
-                    <TouchableOpacity onPress={() => navigate(home)} className="p-2">
-                        <Ionicons name="arrow-back" size={24} color="#ffffff" />
-                    </TouchableOpacity>
-                    <Text className="text-white text-xl font-bold ml-2">Notificações</Text>
-                </View>
-                {unreadCount > 0 && (
-                    <TouchableOpacity onPress={handleMarkAllRead} className="p-2">
-                        <Text className="text-accent text-sm font-bold">Marcar todas</Text>
-                    </TouchableOpacity>
-                )}
-            </View>
+            <DriverHeader
+                title="Notificações"
+                subtitle={unreadCount > 0 ? `${unreadCount} não ${unreadCount === 1 ? 'lida' : 'lidas'}` : undefined}
+                showBackButton
+                onBackPress={() => navigate(home)}
+                rightIcon={unreadCount > 0 ? 'checkmark-done-outline' : undefined}
+                rightLabel="Marcar todas como lidas"
+                onRightPress={handleMarkAllRead}
+            />
 
-            <ScrollView contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator={false}>
+            <ScrollView contentContainerStyle={contentPadding(isDesktop)} showsVerticalScrollIndicator={false}>
                 {loading ? (
                     <ActivityIndicator size="large" color="#1A237E" style={{ marginTop: 40 }} />
                 ) : notifications.length === 0 ? (
-                    <View className="items-center mt-16">
-                        <Ionicons name="notifications-off-outline" size={64} color="#D1D5DB" />
-                        <Text className="text-surface-muted font-bold text-lg mt-4">Sem notificações</Text>
-                        <Text className="text-surface-muted text-center mt-2">Você não tem nenhuma notificação ainda.</Text>
-                    </View>
+                    <EmptyState
+                        iconName="notifications-off-outline"
+                        title="Nenhuma notificação"
+                        description="Pedidos, orçamentos e mudanças nas corridas aparecem aqui."
+                    />
                 ) : (
                     notifications.map((notif) => (
                         <TouchableOpacity
                             key={notif._id}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${notif.lida ? '' : 'Não lida. '}${notif.titulo}. ${notif.corpo}`}
                             onPress={() => handlePress(notif)}
-                            className={`flex-row p-4 rounded-2xl mb-3 border ${notif.lida ? 'bg-background-paper border-surface-border' : 'bg-blue-50 border-blue-200'}`}
+                            className={`flex-row p-4 rounded-2xl mb-3 border ${notif.lida ? 'bg-background-paper border-surface-border' : 'bg-primary-tint border-primary-tint'}`}
                         >
-                            <View className={`w-10 h-10 rounded-full items-center justify-center mr-3 ${notif.lida ? 'bg-gray-100' : 'bg-primary'}`}>
-                                <Ionicons name={iconForType(notif.tipo)} size={20} color={notif.lida ? '#9CA3AF' : '#FDD835'} />
+                            <View
+                                className={`rounded-xl items-center justify-center mr-3 ${notif.lida ? 'bg-surface-subtle' : 'bg-primary'}`}
+                                style={{ width: 40, height: 40 }}
+                            >
+                                <Ionicons name={iconForType(notif.tipo)} size={20} color={notif.lida ? '#646A8A' : '#FDD835'} />
                             </View>
                             <View className="flex-1">
-                                <Text className={`font-bold ${notif.lida ? 'text-surface-muted' : 'text-primary'}`}>{notif.titulo}</Text>
-                                <Text className="text-surface-muted text-sm mt-0.5">{notif.corpo}</Text>
-                                <Text className="text-gray-400 text-xs mt-1">{timeAgo(notif.criadoEm)}</Text>
+                                <Text className={`font-bold text-base ${notif.lida ? 'text-ink-soft' : 'text-ink'}`}>{notif.titulo}</Text>
+                                <Text className="text-ink-soft text-sm mt-0.5 leading-5">{notif.corpo}</Text>
+                                <Text className="text-surface-muted text-xs mt-1.5">{timeAgo(notif.criadoEm)}</Text>
                             </View>
                             {opening === notif._id
                                 ? <ActivityIndicator size="small" color="#1A237E" style={{ marginLeft: 8 }} />
-                                : !notif.lida && <View className="w-2 h-2 rounded-full bg-primary mt-2 ml-2" />}
+                                : !notif.lida && <View className="rounded-full bg-primary mt-2 ml-2" style={{ width: 8, height: 8 }} />}
                         </TouchableOpacity>
                     ))
                 )}

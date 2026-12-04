@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Alert } from '../utils/alert';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Avatar } from '../components/Avatar';
@@ -7,12 +8,15 @@ import { SettingsMenuItem } from '../components/SettingsMenuItem';
 import { PassengerBottomNav } from '../components/PassengerBottomNav';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../config/api';
+import { DriverHeader } from '../components/DriverHeader';
+import { useResponsive, contentPadding } from '../hooks/useResponsive';
 
 interface Props {
     navigate: (screen: string) => void;
 }
 
 export default function PassengerProfilePage({ navigate }: Props) {
+    const { isDesktop } = useResponsive();
     const { user, signOut, updateUser } = useAuth();
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
@@ -67,104 +71,49 @@ export default function PassengerProfilePage({ navigate }: Props) {
 
     return (
         <SafeAreaView className="flex-1 bg-background">
+            <DriverHeader title="Perfil" showBackButton={!isDesktop} onBackPress={() => navigate('PassengerDashboard')} />
 
-            {/* Cabeçalho */}
-            <View className="bg-primary pt-10 pb-8 px-4 rounded-b-[40px] shadow-sm relative">
-                <View className="flex-row items-center">
-                    <TouchableOpacity onPress={() => navigate('PassengerDashboard')} className="p-2 mr-1">
-                        <Ionicons name="arrow-back" size={24} color="#ffffff" />
-                    </TouchableOpacity>
-                    <Text className="text-white text-2xl font-bold">Meu Perfil</Text>
-                </View>
-            </View>
-
-            <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
-
-                {/* Foto */}
-                <View className="items-center mt-5 mb-8">
-                    <View className="relative shadow-md">
-                        <Avatar size="xl" imageUrl={avatarUri} />
-
-                        <TouchableOpacity
-                            className="absolute bottom-0 right-0 bg-accent w-10 h-10 rounded-full items-center justify-center border-4 border-background-paper shadow-sm"
-                            onPress={handleAvatarUpload}
-                            disabled={uploadingAvatar}
-                            activeOpacity={0.8}
-                        >
-                            {uploadingAvatar
-                                ? <ActivityIndicator size="small" color="#1A237E" />
-                                : <Ionicons name="camera" size={18} color="#1A237E" />}
-                        </TouchableOpacity>
+            <ScrollView contentContainerStyle={contentPadding(isDesktop)} showsVerticalScrollIndicator={false}>
+                <View style={isDesktop ? { maxWidth: 720 } : undefined}>
+                    <View className="bg-background-paper rounded-2xl border border-surface-border p-5 mb-6 flex-row items-center">
+                        <View>
+                            <Avatar size="xl" imageUrl={avatarUri} />
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                accessibilityLabel="Trocar foto"
+                                className="absolute bg-accent rounded-full items-center justify-center border-2 border-background-paper"
+                                style={{ width: 36, height: 36, right: -2, bottom: -2 }}
+                                onPress={handleAvatarUpload}
+                                disabled={uploadingAvatar}
+                                activeOpacity={0.8}
+                            >
+                                {uploadingAvatar
+                                    ? <ActivityIndicator size="small" color="#1A237E" />
+                                    : <Ionicons name="camera" size={16} color="#1A237E" />}
+                            </TouchableOpacity>
+                        </View>
+                        <View className="ml-5 flex-1">
+                            <Text className="text-ink font-bold text-xl" numberOfLines={1}>{user?.nome ?? ''}</Text>
+                            <Text className="text-surface-muted text-sm mt-0.5" numberOfLines={1}>{user?.email ?? ''}</Text>
+                            <View className="flex-row items-center bg-primary-tint rounded-full px-3 py-1 mt-2 self-start">
+                                <Ionicons name="person" size={13} color="#1A237E" />
+                                <Text className="text-primary text-xs font-bold ml-1.5">Passageiro</Text>
+                            </View>
+                        </View>
                     </View>
 
-                    <Text className="text-2xl font-bold text-primary mt-3">{user?.nome ?? ''}</Text>
+                    <Text className="text-ink font-bold text-lg mb-3">Conta</Text>
+                    <SettingsMenuItem iconName="person-outline" title="Meus dados" subtitle="Nome e telefone" onPress={() => handleFeatureInDev('Editar meus dados')} />
+                    <SettingsMenuItem iconName="notifications-outline" title="Notificações" subtitle="Orçamentos e corridas" onPress={() => navigate('Notifications')} />
+                    <SettingsMenuItem iconName="information-circle-outline" title="Sobre o DriverPro" subtitle="Versão 1.0.0" onPress={() => navigate('About')} />
 
-                    <View className="bg-blue-50 px-3 py-1 rounded-full mt-1 flex-row items-center border border-blue-100">
-                        <Ionicons name="star" size={14} color="#1D4ED8" />
-                        <Text className="text-blue-700 text-xs font-bold ml-1">Passageiro(a) Frequente</Text>
+                    <View className="mt-3">
+                        <SettingsMenuItem iconName="log-out-outline" title="Sair da conta" isDestructive onPress={handleLogout} />
                     </View>
                 </View>
-
-                {/* Informações da Conta */}
-                <Text className="text-surface-muted font-bold text-xs uppercase tracking-wider mb-2 ml-1">Configurações da Conta</Text>
-                <View className="bg-background-paper rounded-3xl shadow-sm border border-surface-border overflow-hidden mb-6">
-                    <SettingsMenuItem
-                        iconName="person-outline"
-                        title="Meus Dados"
-                        subtitle={user?.email ?? ''}
-                        onPress={() => handleFeatureInDev('Editar Meus Dados')}
-                    />
-                    <SettingsMenuItem
-                        iconName="card-outline"
-                        title="Formas de Pagamento"
-                        subtitle="Cartão final 1234"
-                        onPress={() => handleFeatureInDev('Formas de Pagamento')}
-                    />
-                    <SettingsMenuItem
-                        iconName="location-outline"
-                        title="Endereços Favoritos"
-                        subtitle="Casa, Trabalho"
-                        onPress={() => handleFeatureInDev('Endereços Favoritos')}
-                    />
-                </View>
-
-                {/* Preferências e Suporte */}
-                <Text className="text-surface-muted font-bold text-xs uppercase tracking-wider mb-2 ml-1">Preferências & Suporte</Text>
-                <View className="bg-background-paper rounded-3xl shadow-sm border border-surface-border overflow-hidden mb-6">
-                    <SettingsMenuItem
-                        iconName="notifications-outline"
-                        title="Notificações"
-                        onPress={() => handleFeatureInDev('Notificações')}
-                    />
-                    <SettingsMenuItem
-                        iconName="help-circle-outline"
-                        title="Central de Ajuda"
-                        onPress={() => handleFeatureInDev('Central de Ajuda')}
-                    />
-                    <SettingsMenuItem
-                        iconName="document-text-outline"
-                        title="Termos de Uso"
-                        onPress={() => handleFeatureInDev('Termos de Uso')}
-                    />
-                </View>
-
-                {/* Botão de Sair */}
-                <TouchableOpacity
-                    className="flex-row items-center justify-center p-4 bg-red-50 rounded-2xl border border-red-100 mt-2"
-                    onPress={handleLogout}
-                    activeOpacity={0.8}
-                >
-                    <Ionicons name="log-out-outline" size={24} color="#EF4444" />
-                    <Text className="text-status-danger font-bold text-lg ml-2">Sair da Conta</Text>
-                </TouchableOpacity>
-
             </ScrollView>
 
-            {/* Bottom Navigation */}
-            <View className="absolute bottom-0 left-0 right-0">
-                <PassengerBottomNav currentScreen="PassengerProfile" navigate={navigate} />
-            </View>
-
+            <PassengerBottomNav currentScreen="PassengerProfile" navigate={navigate} />
         </SafeAreaView>
     );
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Alert } from '../utils/alert';
 import { Ionicons } from '@expo/vector-icons';
 import { PassengerAgendaCard } from '../components/PassengerAgendaCard';
 import { PassengerBottomNav } from '../components/PassengerBottomNav';
@@ -7,6 +8,10 @@ import { EmptyState } from '../components/EmptyState';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../config/api';
 import { ACTIVE_STATUSES, SCHEDULED_STATUSES } from '../utils/rideStatus';
+import { DriverHeader } from '../components/DriverHeader';
+import { MonthDayStrip } from '../components/MonthDayStrip';
+import { RouteLine } from '../components/RouteLine';
+import { useResponsive, contentPadding } from '../hooks/useResponsive';
 
 interface Props {
     navigate: (screen: string, params?: Record<string, any>) => void;
@@ -17,6 +22,7 @@ const ACTIVE: string[] = ACTIVE_STATUSES;
 const AGENDA: string[] = SCHEDULED_STATUSES;
 
 export default function PassengerAgendaPage({ navigate }: Props) {
+    const { isDesktop } = useResponsive();
     const { user } = useAuth();
     const [currentDate, setCurrentDate] = useState(new Date());
     const [selectedDay, setSelectedDay] = useState(new Date().getDate());
@@ -99,98 +105,67 @@ export default function PassengerAgendaPage({ navigate }: Props) {
 
     return (
         <SafeAreaView className="flex-1 bg-background">
+            <DriverHeader title="Minhas viagens" showBackButton={!isDesktop} onBackPress={() => navigate('PassengerDashboard')}>
+                <MonthDayStrip
+                    year={year}
+                    month={month}
+                    selectedDay={selectedDay}
+                    daysWithRides={daysWithRides}
+                    onPrevMonth={handlePrevMonth}
+                    onNextMonth={handleNextMonth}
+                    onSelectDay={setSelectedDay}
+                    light={isDesktop}
+                />
+            </DriverHeader>
 
-            {/* Cabeçalho Fixo e Seletor de Mês */}
-            <View className="bg-primary pt-12 pb-4 shadow-sm rounded-b-[40px] z-10">
-                <View className="flex-row items-center px-4 mb-2">
-                    <TouchableOpacity onPress={() => navigate('PassengerDashboard')} className="p-2">
-                        <Ionicons name="arrow-back" size={24} color="#ffffff" />
-                    </TouchableOpacity>
-                    <Text className="text-white text-xl font-bold ml-2">Minhas Viagens</Text>
-                </View>
+            <ScrollView contentContainerStyle={contentPadding(isDesktop)} showsVerticalScrollIndicator={false}>
 
-                <View className="flex-row justify-between items-center px-6 mb-4">
-                    <TouchableOpacity onPress={handlePrevMonth} className="p-2 bg-primary-light rounded-full">
-                        <Ionicons name="chevron-back" size={20} color="#FDD835" />
-                    </TouchableOpacity>
-                    <Text className="text-white text-lg font-bold">{monthNames[month]} {year}</Text>
-                    <TouchableOpacity onPress={handleNextMonth} className="p-2 bg-primary-light rounded-full">
-                        <Ionicons name="chevron-forward" size={20} color="#FDD835" />
-                    </TouchableOpacity>
-                </View>
-
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
-                    {daysArray.map((item) => {
-                        const isSelected = selectedDay === item.day;
-                        return (
-                            <TouchableOpacity
-                                key={item.day}
-                                onPress={() => setSelectedDay(item.day)}
-                                className={`items-center justify-center w-14 h-16 rounded-xl mr-3 ${isSelected ? 'bg-accent' : 'bg-primary-light'}`}
-                            >
-                                <Text className={`text-[10px] font-bold uppercase ${isSelected ? 'text-primary' : 'text-surface-muted'}`}>{item.weekDay}</Text>
-                                <Text className={`text-xl font-bold ${isSelected ? 'text-primary' : 'text-white'}`}>{item.day}</Text>
-                                {item.hasRide && (
-                                    <View className={`w-1.5 h-1.5 rounded-full mt-1 ${isSelected ? 'bg-primary' : 'bg-accent'}`} />
-                                )}
-                            </TouchableOpacity>
-                        );
-                    })}
-                </ScrollView>
-            </View>
-
-            {/* Conteúdo */}
-            <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
-
-                {/* Seção de Orçamentos */}
+                {/* Orçamentos (independente do dia) */}
                 {pendingQuotes.length > 0 && (
-                    <View className="mb-5">
-                        <Text className="text-surface-muted font-bold mb-3 uppercase tracking-wider text-xs">Orçamentos</Text>
+                    <View className="mb-6">
+                        <Text className="text-ink font-bold text-lg mb-3">Orçamentos</Text>
                         {pendingQuotes.map((ride) => (
-                            <View key={ride._id} className="bg-background-paper p-4 rounded-2xl shadow-sm border border-surface-border mb-3">
-                                <View className="flex-row items-center justify-between mb-2">
-                                    <Text className="text-primary font-bold flex-1" numberOfLines={1}>{driverLabel(ride)}</Text>
-                                    <Text className="text-surface-muted text-xs ml-2">{formatDate(ride.data)} {ride.hora}</Text>
+                            <View key={ride._id} className="bg-background-paper p-5 rounded-2xl border border-surface-border mb-3">
+                                <View className="flex-row items-center justify-between mb-4">
+                                    <Text className="text-ink font-bold text-base flex-1" numberOfLines={1}>{driverLabel(ride)}</Text>
+                                    <Text className="text-surface-muted text-sm ml-2">{formatDate(ride.data)} às {ride.hora}</Text>
                                 </View>
-                                <View className="flex-row items-center mb-1">
-                                    <View className="w-2 h-2 rounded-full bg-status-info mr-2" />
-                                    <Text className="text-surface-muted text-xs flex-1" numberOfLines={1}>{ride.origem}</Text>
-                                </View>
-                                <View className="flex-row items-center mb-3">
-                                    <View className="w-2 h-2 rounded-full bg-status-danger mr-2" />
-                                    <Text className="text-primary text-sm flex-1" numberOfLines={1}>{ride.destino}</Text>
-                                </View>
+                                <RouteLine origin={ride.origem} destination={ride.destino} compact />
 
                                 {ride.status === 'aguardando_confirmacao' ? (
                                     <>
-                                        <View className="flex-row justify-between items-center bg-gray-50 rounded-xl p-3 mb-3">
-                                            <Text className="text-surface-muted text-xs font-bold uppercase tracking-wider">Orçamento</Text>
-                                            <Text className="text-status-success font-black text-xl">{formatBRL(ride.valor)}</Text>
+                                        <View className="flex-row justify-between items-center bg-surface-subtle rounded-xl p-4 mt-4">
+                                            <Text className="text-ink-soft font-semibold">Valor proposto</Text>
+                                            <Text className="text-ink font-bold text-2xl">{formatBRL(ride.valor)}</Text>
                                         </View>
-                                        <View className="flex-row justify-between">
+                                        <View className="flex-row mt-4" style={{ gap: 10 }}>
                                             <TouchableOpacity
-                                                className="flex-1 items-center justify-center py-3 bg-red-50 rounded-xl border border-red-100 mr-2"
+                                                accessibilityRole="button"
+                                                className="flex-1 items-center justify-center rounded-xl border border-red-200"
+                                                style={{ minHeight: 48 }}
                                                 onPress={() => handleCancel(ride._id)}
                                                 activeOpacity={0.7}
                                             >
-                                                <Text className="text-status-danger font-bold text-sm">Recusar</Text>
+                                                <Text className="text-status-danger font-bold">Recusar</Text>
                                             </TouchableOpacity>
                                             <TouchableOpacity
-                                                className="flex-1 flex-row items-center justify-center py-3 bg-primary rounded-xl shadow-sm ml-2"
+                                                accessibilityRole="button"
+                                                className="flex-row items-center justify-center rounded-xl bg-accent"
+                                                style={{ minHeight: 48, flex: 2 }}
                                                 onPress={() => handleConfirm(ride._id)}
-                                                activeOpacity={0.8}
+                                                activeOpacity={0.85}
                                             >
-                                                <Ionicons name="checkmark-circle" size={18} color="#fff" />
-                                                <Text className="text-white font-bold ml-2 text-sm">Confirmar</Text>
+                                                <Ionicons name="checkmark-circle" size={18} color="#1A237E" />
+                                                <Text className="text-primary font-bold ml-2">Aceitar orçamento</Text>
                                             </TouchableOpacity>
                                         </View>
                                     </>
                                 ) : (
-                                    <View className="flex-row items-center bg-yellow-50 rounded-xl p-3">
-                                        <ActivityIndicator size="small" color="#F59E0B" />
-                                        <Text className="text-yellow-700 text-xs font-bold ml-2 flex-1">Aguardando o motorista enviar o orçamento...</Text>
-                                        <TouchableOpacity onPress={() => handleCancel(ride._id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                                            <Text className="text-status-danger text-xs font-bold">Cancelar</Text>
+                                    <View className="flex-row items-center bg-yellow-50 border border-yellow-200 rounded-xl p-3 mt-4">
+                                        <ActivityIndicator size="small" color="#B45309" />
+                                        <Text className="text-yellow-800 text-sm font-semibold ml-2 flex-1">Aguardando o motorista enviar o valor.</Text>
+                                        <TouchableOpacity accessibilityRole="button" onPress={() => handleCancel(ride._id)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                                            <Text className="text-status-danger text-sm font-bold">Cancelar</Text>
                                         </TouchableOpacity>
                                     </View>
                                 )}
@@ -199,10 +174,7 @@ export default function PassengerAgendaPage({ navigate }: Props) {
                     </View>
                 )}
 
-                {/* Agenda do dia */}
-                <Text className="text-surface-muted font-bold mb-4 uppercase tracking-wider text-xs">
-                    Agendamentos para {selectedDay} de {monthNames[month]}
-                </Text>
+                <Text className="text-ink font-bold text-lg mb-3">{selectedDay} de {monthNames[month].toLowerCase()}</Text>
 
                 {loading ? (
                     <ActivityIndicator size="large" color="#1A237E" style={{ marginTop: 20 }} />
@@ -220,21 +192,17 @@ export default function PassengerAgendaPage({ navigate }: Props) {
                 ) : pendingQuotes.length === 0 ? (
                     <EmptyState
                         iconName="car-sport-outline"
-                        title="Nenhuma viagem agendada"
-                        description="Você não possui viagens para este dia. Que tal agendar uma nova corrida?"
-                        actionTitle="Agendar Agora"
+                        title="Nenhuma viagem neste dia"
+                        description="Agende uma corrida com seu motorista."
+                        actionTitle="Agendar corrida"
                         onAction={() => navigate('NewBooking')}
                     />
                 ) : (
-                    <Text className="text-surface-muted text-center text-sm py-6">Nenhuma viagem confirmada para este dia.</Text>
+                    <Text className="text-surface-muted text-center py-6">Nenhuma viagem confirmada neste dia.</Text>
                 )}
             </ScrollView>
 
-            {/* Bottom Navigation do Passageiro */}
-            <View className="absolute bottom-0 left-0 right-0">
-                <PassengerBottomNav currentScreen="PassengerAgenda" navigate={navigate} />
-            </View>
-
+            <PassengerBottomNav currentScreen="PassengerAgenda" navigate={navigate} />
         </SafeAreaView>
     );
 }

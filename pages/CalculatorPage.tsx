@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, Switch, Keyboard, Alert } from 'react-native';
+import { View, Text, SafeAreaView, ScrollView, Switch, Keyboard } from 'react-native';
+import { Alert } from '../utils/alert';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomInput } from '../components/CustomInput';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { AddressAutocomplete } from '../components/AddressAutocomplete';
 import { RouteSelector } from '../components/RouteSelector';
+import { DriverHeader } from '../components/DriverHeader';
+import { DriverBottomNav } from '../components/DriverBottomNav';
 import { GeoLocation } from '../utils/geo';
 import { useAuth } from '../contexts/AuthContext';
+import { useResponsive, contentPadding } from '../hooks/useResponsive';
 import api from '../config/api';
 
 interface Props {
@@ -15,6 +19,7 @@ interface Props {
 
 export default function CalculatorPage({ navigate }: Props) {
     const { driver } = useAuth();
+    const { isDesktop } = useResponsive();
 
     const [originLoc, setOriginLoc] = useState<GeoLocation | null>(null);
     const [destLoc, setDestLoc] = useState<GeoLocation | null>(null);
@@ -69,36 +74,12 @@ export default function CalculatorPage({ navigate }: Props) {
         });
     };
 
-    return (
-        <SafeAreaView className="flex-1 bg-background">
-
-            {/* Cabeçalho */}
-            <View className="flex-row items-center bg-primary pt-12 pb-6 px-4 shadow-sm rounded-b-[40px]">
-                <TouchableOpacity onPress={() => navigate('DriverDashboard')} className="p-2">
-                    <Ionicons name="arrow-back" size={24} color="#ffffff" />
-                </TouchableOpacity>
-                <Text className="text-white text-xl font-bold ml-2">Calculadora de Lucro</Text>
-            </View>
-
-            <ScrollView contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-
-                <Text className="text-surface-muted mb-4 font-medium">
-                    A distância e o pedágio vêm da rota escolhida. Consumo e preço por km já foram preenchidos pelo seu perfil.
-                </Text>
-
-                <Text className="text-primary font-bold text-lg mb-3">Rota</Text>
-                <AddressAutocomplete
-                    iconName="location-outline"
-                    placeholder="Origem"
-                    onLocationSelect={setOriginLoc}
-                    onClear={() => setOriginLoc(null)}
-                />
-                <AddressAutocomplete
-                    iconName="flag-outline"
-                    placeholder="Destino"
-                    onLocationSelect={setDestLoc}
-                    onClear={() => setDestLoc(null)}
-                />
+    const inputs = (
+        <>
+            <View className="bg-background-paper rounded-2xl border border-surface-border p-5 mb-4">
+                <Text className="text-ink font-bold text-lg mb-4">Trajeto</Text>
+                <AddressAutocomplete label="Saída" iconName="navigate-circle-outline" placeholder="Rua, número e cidade" onLocationSelect={setOriginLoc} onClear={() => setOriginLoc(null)} />
+                <AddressAutocomplete label="Chegada" iconName="flag-outline" placeholder="Rua, número e cidade" onLocationSelect={setDestLoc} onClear={() => setDestLoc(null)} />
                 <RouteSelector
                     origin={originLoc}
                     destination={destLoc}
@@ -107,88 +88,98 @@ export default function CalculatorPage({ navigate }: Props) {
                         setRouteToll(info ? info.tollBRL : null);
                     }}
                 />
-
-                <Text className="text-primary font-bold text-lg mb-3">Consumo do Carro</Text>
-                <CustomInput
-                    iconName="speedometer-outline"
-                    placeholder="Consumo do seu carro (km/L)"
-                    keyboardType="numeric"
-                    value={consumption}
-                    onChangeText={setConsumption}
-                />
-
-                <Text className="text-primary font-bold text-lg mb-3">Preço do Combustível</Text>
-                <CustomInput
-                    iconName="water-outline"
-                    placeholder="Preço médio do combustível (R$)"
-                    keyboardType="numeric"
-                    value={fuelPrice}
-                    onChangeText={setFuelPrice}
-                />
-
-                <Text className="text-primary font-bold text-lg mb-3">Preço por KM</Text>
-                <CustomInput
-                    iconName="cash-outline"
-                    placeholder="Seu preço cobrado por km (R$)"
-                    keyboardType="numeric"
-                    value={pricePerKm}
-                    onChangeText={setPricePerKm}
-                />
-
-                <View className="flex-row items-center justify-between bg-background-paper p-4 rounded-lg shadow-sm border border-surface-border mb-6 mt-2">
-                    <View className="flex-row items-center">
-                        <Ionicons name="swap-horizontal" size={24} color="#1A237E" />
-                        <Text className="text-base font-bold text-primary ml-2">Viagem de Ida e Volta?</Text>
+                <View className="flex-row items-center justify-between bg-surface-subtle px-4 rounded-xl border border-surface-border" style={{ minHeight: 56 }}>
+                    <View className="flex-row items-center flex-1">
+                        <Ionicons name="swap-horizontal" size={20} color="#1A237E" />
+                        <Text className="text-base font-semibold text-ink ml-3">Ida e volta</Text>
                     </View>
                     <Switch
-                        trackColor={{ false: "#E0E0E0", true: "#FDD835" }}
-                        thumbColor={isRoundTrip ? "#1A237E" : "#f4f3f4"}
+                        accessibilityLabel="Ida e volta"
+                        trackColor={{ false: '#D5D8E6', true: '#FDD835' }}
+                        thumbColor={isRoundTrip ? '#1A237E' : '#FFFFFF'}
                         onValueChange={setIsRoundTrip}
                         value={isRoundTrip}
                     />
                 </View>
+            </View>
 
-                <PrimaryButton title="Calcular Valores" onPress={handleCalculate} />
-
-                {/* Resultados */}
-                {results && (
-                    <View className="mt-8 mb-6">
-                        <Text className="text-xl font-bold text-primary mb-4">Resultado</Text>
-
-                        <View className="flex-row justify-between mb-4">
-                            <View className="flex-1 bg-background-paper p-4 rounded-lg shadow-sm border border-surface-border mr-2 items-center">
-                                <Text className="text-surface-muted text-xs font-medium mb-1">Custo Estimado</Text>
-                                <Text className="text-lg font-bold text-status-danger">R$ {results.cost}</Text>
-                            </View>
-                            <View className="flex-1 bg-primary p-4 rounded-lg shadow-sm ml-2 items-center">
-                                <Text className="text-accent text-xs font-medium mb-1">Lucro Líquido</Text>
-                                <Text className="text-xl font-bold text-white">R$ {results.profit}</Text>
-                            </View>
-                        </View>
-
-                        {/* Detalhamento */}
-                        <View className="bg-background-paper p-4 rounded-lg shadow-sm border border-surface-border mb-4">
-                            <View className="flex-row justify-between mb-2">
-                                <Text className="text-surface-muted">Distância {isRoundTrip ? '(ida e volta)' : ''}</Text>
-                                <Text className="text-primary font-bold">{results.distance} km</Text>
-                            </View>
-                            <View className="flex-row justify-between mb-2">
-                                <Text className="text-surface-muted">Combustível</Text>
-                                <Text className="text-primary font-bold">R$ {results.fuel}</Text>
-                            </View>
-                            <View className="flex-row justify-between">
-                                <Text className="text-surface-muted">Pedágio</Text>
-                                <Text className="text-primary font-bold">R$ {results.toll}</Text>
-                            </View>
-                        </View>
-
-                        <View className="bg-background-paper p-5 rounded-lg shadow-sm border border-dashed border-accent items-center">
-                            <Text className="text-surface-muted font-medium mb-1">Preço Sugerido ao Passageiro</Text>
-                            <Text className="text-3xl font-bold text-primary">R$ {results.total}</Text>
-                        </View>
+            <View className="bg-background-paper rounded-2xl border border-surface-border p-5 mb-4">
+                <Text className="text-ink font-bold text-lg mb-1">Seus custos</Text>
+                <Text className="text-surface-muted text-sm mb-4">Consumo e preço por km vêm do seu perfil.</Text>
+                <View className="flex-row" style={{ gap: 12 }}>
+                    <View className="flex-1">
+                        <CustomInput label="Consumo (km/L)" iconName="speedometer-outline" placeholder="0,0" keyboardType="numeric" value={consumption} onChangeText={setConsumption} />
                     </View>
+                    <View className="flex-1">
+                        <CustomInput label="Combustível (R$/L)" iconName="water-outline" placeholder="0,00" keyboardType="numeric" value={fuelPrice} onChangeText={setFuelPrice} />
+                    </View>
+                </View>
+                <CustomInput label="Preço por km (R$)" iconName="cash-outline" placeholder="0,00" keyboardType="numeric" value={pricePerKm} onChangeText={setPricePerKm} />
+                <PrimaryButton title="Calcular" icon="calculator-outline" onPress={handleCalculate} />
+            </View>
+        </>
+    );
+
+    const resultPanel = results ? (
+        <View className="mb-4">
+            <View className="bg-primary rounded-2xl p-5 mb-4">
+                <Text className="text-sm" style={{ color: '#C9CCEB' }}>Preço sugerido ao passageiro</Text>
+                <Text className="text-white font-bold mt-1" style={{ fontSize: 34, lineHeight: 40 }}>R$ {results.total}</Text>
+                <View className="flex-row mt-4 pt-4" style={{ borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)', gap: 16 }}>
+                    <View className="flex-1">
+                        <Text className="text-xs" style={{ color: '#C9CCEB' }}>Lucro líquido</Text>
+                        <Text className="text-accent font-bold text-xl">R$ {results.profit}</Text>
+                    </View>
+                    <View className="flex-1">
+                        <Text className="text-xs" style={{ color: '#C9CCEB' }}>Custo estimado</Text>
+                        <Text className="text-white font-bold text-xl">R$ {results.cost}</Text>
+                    </View>
+                </View>
+            </View>
+            <View className="bg-background-paper rounded-2xl border border-surface-border p-5">
+                <View className="flex-row justify-between mb-2">
+                    <Text className="text-ink-soft">Distância {isRoundTrip ? '(ida e volta)' : ''}</Text>
+                    <Text className="text-ink font-semibold">{results.distance} km</Text>
+                </View>
+                <View className="flex-row justify-between mb-2">
+                    <Text className="text-ink-soft">Combustível</Text>
+                    <Text className="text-ink font-semibold">R$ {results.fuel}</Text>
+                </View>
+                <View className="flex-row justify-between">
+                    <Text className="text-ink-soft">Pedágio</Text>
+                    <Text className="text-ink font-semibold">R$ {results.toll}</Text>
+                </View>
+            </View>
+        </View>
+    ) : (
+        <View className="bg-background-paper rounded-2xl border border-dashed border-surface-border p-6 items-center mb-4">
+            <View className="bg-primary-tint rounded-2xl items-center justify-center mb-3" style={{ width: 56, height: 56 }}>
+                <Ionicons name="calculator-outline" size={26} color="#1A237E" />
+            </View>
+            <Text className="text-ink font-bold text-base">O resultado aparece aqui</Text>
+            <Text className="text-surface-muted text-sm text-center mt-1">Escolha a rota e toque em Calcular para ver preço, custo e lucro.</Text>
+        </View>
+    );
+
+    return (
+        <SafeAreaView className="flex-1 bg-background">
+            <DriverHeader title="Calculadora de lucro" showBackButton={!isDesktop} onBackPress={() => navigate('DriverDashboard')} />
+
+            <ScrollView contentContainerStyle={contentPadding(isDesktop)} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                {isDesktop ? (
+                    <View className="flex-row items-start" style={{ gap: 24 }}>
+                        <View style={{ flex: 1.3 }}>{inputs}</View>
+                        <View style={{ flex: 1 }}>{resultPanel}</View>
+                    </View>
+                ) : (
+                    <>
+                        {inputs}
+                        {resultPanel}
+                    </>
                 )}
             </ScrollView>
+
+            <DriverBottomNav currentScreen="Calculator" navigate={navigate} />
         </SafeAreaView>
     );
 }

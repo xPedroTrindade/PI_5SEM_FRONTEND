@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { Alert } from '../utils/alert';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomInput } from '../components/CustomInput';
 import { CustomCheckbox } from '../components/CustomCheckbox';
@@ -10,6 +11,8 @@ import { DatePickerModal } from '../components/DatePickerModal';
 import { RouteSelector } from '../components/RouteSelector';
 import api from '../config/api';
 import { GeoLocation } from '../utils/geo';
+import { DriverHeader } from '../components/DriverHeader';
+import { useResponsive, contentPadding } from '../hooks/useResponsive';
 
 interface Props {
     navigate: (screen: string) => void;
@@ -38,6 +41,7 @@ function shortLabel(loc: GeoLocation) {
 }
 
 export default function NewBookingPage({ navigate }: Props) {
+    const { isDesktop } = useResponsive();
     const [originLoc, setOriginLoc] = useState<GeoLocation | null>(null);
     const [destLoc, setDestLoc] = useState<GeoLocation | null>(null);
     const [distance, setDistance] = useState('');
@@ -121,114 +125,106 @@ export default function NewBookingPage({ navigate }: Props) {
 
     return (
         <SafeAreaView className="flex-1 bg-background">
+            <DriverHeader title="Agendar corrida" showBackButton onBackPress={() => navigate('PassengerDashboard')} />
 
-            {/* Cabeçalho */}
-            <View className="flex-row items-center bg-primary pt-12 pb-6 px-4 shadow-sm rounded-b-[40px] z-10">
-                <TouchableOpacity onPress={() => navigate('PassengerDashboard')} className="p-2">
-                    <Ionicons name="arrow-back" size={24} color="#ffffff" />
-                </TouchableOpacity>
-                <Text className="text-white text-xl font-bold ml-2">Agendar Corrida</Text>
-            </View>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+                <ScrollView contentContainerStyle={contentPadding(isDesktop, { paddingBottom: 20 })} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                    <View style={isDesktop ? { maxWidth: 760 } : undefined}>
 
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-                <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                        <View className="bg-background-paper rounded-2xl border border-surface-border p-5 mb-4">
+                            <Text className="text-ink font-bold text-lg mb-4">Trajeto</Text>
+                            <AddressAutocomplete label="Saída" iconName="navigate-circle-outline" placeholder="Rua, número e cidade" onLocationSelect={setOriginLoc} onClear={() => setOriginLoc(null)} />
+                            <AddressAutocomplete label="Chegada" iconName="flag-outline" placeholder="Para onde você vai?" onLocationSelect={setDestLoc} onClear={() => setDestLoc(null)} />
+                            <RouteSelector
+                                origin={originLoc}
+                                destination={destLoc}
+                                onRouteChange={(info) => setDistance(info ? info.distanceKm.toFixed(1).replace('.', ',') : '')}
+                            />
+                        </View>
 
-                    <Text className="text-primary font-bold text-lg mb-3">1. Qual a rota?</Text>
-                    <AddressAutocomplete
-                        iconName="location-outline"
-                        placeholder="Local de Partida (Origem)"
-                        onLocationSelect={setOriginLoc}
-                        onClear={() => setOriginLoc(null)}
-                    />
-                    <AddressAutocomplete
-                        iconName="location"
-                        placeholder="Para onde vamos? (Destino)"
-                        onLocationSelect={setDestLoc}
-                        onClear={() => setDestLoc(null)}
-                    />
-
-                    {/* Mapa + escolha de rotas via Google Maps */}
-                    <RouteSelector
-                        origin={originLoc}
-                        destination={destLoc}
-                        onRouteChange={(info) => setDistance(info ? info.distanceKm.toFixed(1).replace('.', ',') : '')}
-                    />
-
-                    <Text className="text-primary font-bold text-lg mt-4 mb-3">2. Preferências da Viagem</Text>
-                    <View className="mb-4">
-                        <SegmentedControl
-                            options={['Padrão', 'VIP']}
-                            selectedValue={category}
-                            onValueChange={(val) => setCategory(val as 'Padrão' | 'VIP')}
-                        />
-                    </View>
-                    <CustomCheckbox label="Vou levar Pets (Banho/Tosa)" iconName="paw-outline" isChecked={hasPets} onToggle={() => setHasPets(!hasPets)} />
-                    <CustomCheckbox label="Preciso de Cadeirinha Infantil" iconName="body-outline" isChecked={hasChild} onToggle={() => setHasChild(!hasChild)} />
-                    <CustomCheckbox label="Tenho volume/carga extra" iconName="cube-outline" isChecked={hasVolume} onToggle={() => setHasVolume(!hasVolume)} />
-
-                    <Text className="text-primary font-bold text-lg mt-4 mb-3">3. Motorista e Horário</Text>
-
-                    {loadingDrivers ? (
-                        <ActivityIndicator size="small" color="#1A237E" style={{ marginBottom: 16 }} />
-                    ) : (
-                        <View className="mb-4">
-                            <Text className="text-surface-muted text-xs mb-2 ml-1 uppercase font-bold">Selecione o Motorista:</Text>
-                            {drivers.length === 0 ? (
-                                <Text className="text-surface-muted text-center p-4">Nenhum motorista disponível.</Text>
-                            ) : (
-                                drivers.map((d) => (
+                        <View className="bg-background-paper rounded-2xl border border-surface-border p-5 mb-4">
+                            <Text className="text-ink font-bold text-lg mb-4">Quando</Text>
+                            <View className="flex-row" style={{ gap: 12 }}>
+                                <View className="flex-1">
+                                    <Text className="text-ink-soft text-sm font-semibold mb-1.5">Data</Text>
                                     <TouchableOpacity
-                                        key={d._id}
-                                        onPress={() => setSelectedDriver(d)}
-                                        className={`p-4 rounded-lg border mb-2 flex-row justify-between items-center ${selectedDriver?._id === d._id ? 'bg-primary-light border-primary-dark' : 'bg-background-paper border-surface-border'}`}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={selectedDate ? `Data: ${formatBR(selectedDate)}` : 'Escolher data'}
+                                        onPress={() => setShowCalendar(true)}
+                                        className="flex-row items-center bg-background-paper w-full px-4 rounded-xl border border-surface-border mb-4"
+                                        style={{ minHeight: 52 }}
                                     >
-                                        <View>
-                                            <Text className={`font-bold ${selectedDriver?._id === d._id ? 'text-white' : 'text-primary'}`}>
-                                                {d.userId?.nome ?? 'Motorista'}
-                                            </Text>
-                                            <Text className={`text-xs mt-0.5 ${selectedDriver?._id === d._id ? 'text-accent' : 'text-surface-muted'}`}>
-                                                {d.vehicle ? `${d.vehicle.modelo} - ${d.vehicle.placa}` : 'Veículo não cadastrado'}
-                                            </Text>
-                                        </View>
-                                        {selectedDriver?._id === d._id && <Ionicons name="checkmark-circle" size={20} color="#FDD835" />}
+                                        <Ionicons name="calendar-outline" size={20} color="#646A8A" />
+                                        <Text className={`text-base ml-3 ${selectedDate ? 'text-ink' : 'text-surface-muted'}`}>
+                                            {selectedDate ? formatBR(selectedDate) : 'Escolher'}
+                                        </Text>
                                     </TouchableOpacity>
-                                ))
+                                </View>
+                                <View className="flex-1">
+                                    <CustomInput label="Horário" iconName="time-outline" placeholder="HH:MM" keyboardType="numeric" maxLength={5} value={time} onChangeText={handleTimeChange} />
+                                </View>
+                            </View>
+                        </View>
+
+                        <View className="bg-background-paper rounded-2xl border border-surface-border p-5 mb-4">
+                            <Text className="text-ink font-bold text-lg mb-4">Motorista</Text>
+                            {loadingDrivers ? (
+                                <ActivityIndicator size="small" color="#1A237E" style={{ marginBottom: 16 }} />
+                            ) : drivers.length === 0 ? (
+                                <Text className="text-surface-muted text-center p-4">Nenhum motorista disponível no momento.</Text>
+                            ) : (
+                                <View accessibilityRole="radiogroup">
+                                    {drivers.map((d) => {
+                                        const sel = selectedDriver?._id === d._id;
+                                        return (
+                                            <TouchableOpacity
+                                                key={d._id}
+                                                accessibilityRole="radio"
+                                                accessibilityState={{ checked: sel }}
+                                                onPress={() => setSelectedDriver(d)}
+                                                className={`px-4 rounded-xl border mb-2 flex-row justify-between items-center ${sel ? 'bg-primary-tint border-primary' : 'bg-background-paper border-surface-border'}`}
+                                                style={{ minHeight: 64 }}
+                                            >
+                                                <View className="flex-1">
+                                                    <Text className="text-ink font-bold">{d.userId?.nome ?? 'Motorista'}</Text>
+                                                    <Text className="text-surface-muted text-sm mt-0.5">
+                                                        {d.vehicle ? `${d.vehicle.modelo}, placa ${d.vehicle.placa}` : 'Veículo não cadastrado'}
+                                                    </Text>
+                                                </View>
+                                                <Ionicons name={sel ? 'radio-button-on' : 'radio-button-off'} size={22} color={sel ? '#1A237E' : '#8A8FAD'} />
+                                            </TouchableOpacity>
+                                        );
+                                    })}
+                                </View>
                             )}
                         </View>
-                    )}
 
-                    <View className="flex-row justify-between mb-4">
-                        <View className="flex-1 mr-2">
-                            <TouchableOpacity
-                                onPress={() => setShowCalendar(true)}
-                                className="flex-row items-center bg-white w-full p-4 rounded-lg shadow-sm mb-4 border border-surface-border"
-                            >
-                                <Ionicons name="calendar-outline" size={20} color="#1A237E" />
-                                <Text className={`text-base ml-3 ${selectedDate ? 'text-primary' : 'text-surface-muted'}`}>
-                                    {selectedDate ? formatBR(selectedDate) : 'Data'}
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
-                        <View className="flex-1 ml-2">
-                            <CustomInput iconName="time-outline" placeholder="Hora (HH:MM)" keyboardType="numeric" maxLength={5} value={time} onChangeText={handleTimeChange} />
+                        <View className="bg-background-paper rounded-2xl border border-surface-border p-5 mb-4">
+                            <Text className="text-ink font-bold text-lg mb-4">Preferências</Text>
+                            <View className="mb-4">
+                                <SegmentedControl
+                                    options={['Padrão', 'VIP']}
+                                    selectedValue={category}
+                                    onValueChange={(val) => setCategory(val as 'Padrão' | 'VIP')}
+                                />
+                            </View>
+                            <CustomCheckbox label="Vou levar pet" iconName="paw-outline" isChecked={hasPets} onToggle={() => setHasPets(!hasPets)} />
+                            <CustomCheckbox label="Preciso de cadeirinha infantil" iconName="body-outline" isChecked={hasChild} onToggle={() => setHasChild(!hasChild)} />
+                            <CustomCheckbox label="Levo volume ou carga extra" iconName="cube-outline" isChecked={hasVolume} onToggle={() => setHasVolume(!hasVolume)} />
                         </View>
                     </View>
-
                 </ScrollView>
 
-                {/* Footer Fixo */}
-                <View className="bg-background-paper p-5 rounded-t-3xl shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] border-t border-surface-border mt-auto">
-                    <View className="flex-row items-center mb-3">
-                        <Ionicons name="information-circle-outline" size={16} color="#1A237E" />
-                        <Text className="text-surface-muted text-xs ml-2 flex-1">
-                            O motorista vai enviar o orçamento. Você confirma o valor depois.
-                        </Text>
+                {/* Rodapé fixo com a ação principal */}
+                <View className="bg-background-paper border-t border-surface-border px-5 pt-4 pb-5">
+                    <View style={isDesktop ? { maxWidth: 760, width: '100%', alignSelf: isDesktop ? 'flex-start' : 'auto', marginLeft: 12 } : undefined}>
+                        <View className="flex-row items-center mb-2">
+                            <Ionicons name="information-circle-outline" size={16} color="#646A8A" />
+                            <Text className="text-surface-muted text-sm ml-2 flex-1">O motorista envia o valor e você aceita depois.</Text>
+                        </View>
+                        <PrimaryButton title="Pedir orçamento" icon="send" onPress={handleConfirm} loading={loading} />
                     </View>
-                    {loading
-                        ? <ActivityIndicator size="large" color="#1A237E" />
-                        : <PrimaryButton title="Solicitar Orçamento" onPress={handleConfirm} />}
                 </View>
-
             </KeyboardAvoidingView>
 
             <DatePickerModal

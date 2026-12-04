@@ -5,7 +5,9 @@ import { SummaryCard } from '../components/SummaryCard';
 import { RideCard } from '../components/RideCard';
 import { DriverHeader } from '../components/DriverHeader';
 import { DriverBottomNav } from '../components/DriverBottomNav';
+import { EmptyState } from '../components/EmptyState';
 import { useAuth } from '../contexts/AuthContext';
+import { useResponsive } from '../hooks/useResponsive';
 import api from '../config/api';
 
 interface Props {
@@ -23,7 +25,8 @@ function rideWhen(data: string, hora: string) {
 }
 
 export default function DriverDashboardPage({ navigate }: Props) {
-    const { driver, refreshDriver } = useAuth();
+    const { user, driver, refreshDriver } = useAuth();
+    const { isDesktop } = useResponsive();
     const [isAvailable, setIsAvailable] = useState(driver?.disponivel ?? false);
     const [summary, setSummary] = useState<{ corridas: number; ganhosEstimados: number } | null>(null);
     const [nextRide, setNextRide] = useState<any | null>(null);
@@ -66,97 +69,139 @@ export default function DriverDashboardPage({ navigate }: Props) {
         finally { setToggling(false); }
     }
 
+    const firstName = user?.nome?.split(' ')[0];
+    const hasPending = pendingCount > 0;
+
+    const pendingCard = (
+        <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={hasPending ? `${pendingCount} pedidos aguardando orçamento` : 'Nenhum pedido aguardando orçamento'}
+            className={`flex-row items-center p-4 rounded-2xl mb-4 ${hasPending ? 'bg-accent' : 'bg-background-paper border border-surface-border'}`}
+            style={{ minHeight: 72 }}
+            onPress={() => navigate('BookingRequests')}
+            activeOpacity={0.85}
+        >
+            <View
+                className={`rounded-xl items-center justify-center mr-4 ${hasPending ? 'bg-primary' : 'bg-primary-tint'}`}
+                style={{ width: 44, height: 44 }}
+            >
+                <Ionicons name="pricetags-outline" size={22} color={hasPending ? '#FDD835' : '#1A237E'} />
+            </View>
+            <View className="flex-1">
+                <Text className={`font-bold text-base ${hasPending ? 'text-primary' : 'text-ink'}`}>
+                    {hasPending
+                        ? `${pendingCount} ${pendingCount === 1 ? 'pedido aguardando' : 'pedidos aguardando'} orçamento`
+                        : 'Nenhum pedido para orçar'}
+                </Text>
+                <Text className={`text-sm mt-0.5 ${hasPending ? 'text-primary' : 'text-surface-muted'}`}>
+                    {hasPending ? 'Toque para enviar o valor ao passageiro' : 'Pedidos novos aparecem aqui'}
+                </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={hasPending ? '#1A237E' : '#8A8FAD'} />
+        </TouchableOpacity>
+    );
+
+    const availabilityCard = (
+        <View className="flex-row items-center justify-between bg-background-paper p-4 rounded-2xl border border-surface-border mb-4" style={{ minHeight: 72 }}>
+            <View className="flex-row items-center flex-1">
+                <View className={`rounded-full mr-3 ${isAvailable ? 'bg-green-500' : 'bg-gray-400'}`} style={{ width: 10, height: 10 }} />
+                <View className="flex-1">
+                    <Text className="text-ink font-bold text-base">{isAvailable ? 'Disponível para corridas' : 'Indisponível'}</Text>
+                    <Text className="text-surface-muted text-sm">Seu status para novos pedidos</Text>
+                </View>
+            </View>
+            {toggling
+                ? <ActivityIndicator size="small" color="#1A237E" />
+                : <Switch
+                    accessibilityLabel="Disponível para corridas"
+                    trackColor={{ false: '#D5D8E6', true: '#FDD835' }}
+                    thumbColor={isAvailable ? '#1A237E' : '#FFFFFF'}
+                    onValueChange={handleToggle}
+                    value={isAvailable}
+                />}
+        </View>
+    );
+
+    const summaryBlock = (
+        <>
+            <Text className="text-ink font-bold text-lg mb-3">Hoje</Text>
+            <View className="flex-row mb-6 -mx-1">
+                <SummaryCard
+                    title="Ganhos estimados"
+                    value={summary ? `R$ ${summary.ganhosEstimados.toFixed(2).replace('.', ',')}` : '-'}
+                    iconName="wallet-outline"
+                    tone="brand"
+                />
+                <SummaryCard
+                    title="Corridas"
+                    value={summary ? String(summary.corridas) : '-'}
+                    iconName="car-outline"
+                />
+            </View>
+        </>
+    );
+
+    const nextRideBlock = (
+        <>
+            <Text className="text-ink font-bold text-lg mb-3">Próxima corrida</Text>
+            {nextRide ? (
+                <RideCard
+                    passengerName={nextRide.passageiroNome}
+                    when={rideWhen(nextRide.data, nextRide.hora)}
+                    distance={`${nextRide.distanciaKm} km`}
+                    origin={nextRide.origem}
+                    destination={nextRide.destino}
+                    status={nextRide.status}
+                    onPressDetails={() => navigate('RideDetails', { ride: nextRide, backTo: 'DriverDashboard' })}
+                />
+            ) : (
+                <EmptyState
+                    iconName="calendar-clear-outline"
+                    title="Nenhuma corrida confirmada"
+                    description="Quando um passageiro aceitar seu orçamento, a corrida aparece aqui."
+                    actionTitle="Ver agenda"
+                    onAction={() => navigate('DriverAgenda')}
+                />
+            )}
+        </>
+    );
+
     return (
         <SafeAreaView className="flex-1 bg-background">
-
-            {/* 1. Header Componentizado */}
             <DriverHeader
-                subtitle="Olá, Motorista"
-                title="Bem-vindo!"
+                subtitle={firstName ? `Olá, ${firstName}` : 'Olá'}
+                title="Seu dia"
                 notifCount={unreadCount}
                 onNotifPress={() => navigate('Notifications')}
                 rightIcon="settings-outline"
+                rightLabel="Perfil e configurações"
                 onRightPress={() => navigate('DriverSettings')}
             />
 
-            <ScrollView contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator={false}>
-
-                {/* Toggle de Disponibilidade */}
-                <View className="flex-row items-center justify-between bg-background-paper p-4 rounded-lg shadow-sm border border-surface-border mb-6">
-                    <View className="flex-row items-center">
-                        <Ionicons name={isAvailable ? "checkmark-circle" : "close-circle"} size={24} color={isAvailable ? "#4CAF50" : "#F44336"} />
-                        <Text className="text-lg font-bold text-primary ml-2">
-                            {isAvailable ? "Disponível para corridas" : "Indisponível"}
-                        </Text>
+            <ScrollView
+                contentContainerStyle={{ padding: isDesktop ? 32 : 20, paddingTop: isDesktop ? 8 : 20 }}
+                showsVerticalScrollIndicator={false}
+            >
+                {isDesktop ? (
+                    <View className="flex-row" style={{ gap: 24 }}>
+                        <View style={{ flex: 1.1 }}>
+                            {pendingCard}
+                            {availabilityCard}
+                            <View className="mt-2">{summaryBlock}</View>
+                        </View>
+                        <View style={{ flex: 1 }}>{nextRideBlock}</View>
                     </View>
-                    {toggling
-                        ? <ActivityIndicator size="small" color="#1A237E" />
-                        : <Switch
-                            trackColor={{ false: "#E0E0E0", true: "#FDD835" }}
-                            thumbColor={isAvailable ? "#1A237E" : "#f4f3f4"}
-                            onValueChange={handleToggle}
-                            value={isAvailable}
-                        />}
-                </View>
-
-                {/* Resumo do Dia */}
-                <Text className="text-lg font-bold text-primary mb-3">Resumo de Hoje</Text>
-                <View className="flex-row justify-between mb-6 -mx-1">
-                    <SummaryCard
-                        title="Corridas"
-                        value={summary ? String(summary.corridas) : '-'}
-                        iconName="car-outline"
-                    />
-                    <SummaryCard
-                        title="Ganhos (Est.)"
-                        value={summary ? `R$ ${summary.ganhosEstimados.toFixed(2).replace('.', ',')}` : '-'}
-                        iconName="cash-outline"
-                    />
-                </View>
-
-                {/* Próxima Corrida */}
-                <Text className="text-lg font-bold text-primary mb-3">Próxima Agendada</Text>
-                {nextRide ? (
-                    <RideCard
-                        passengerName={nextRide.passageiroNome}
-                        when={rideWhen(nextRide.data, nextRide.hora)}
-                        distance={`${nextRide.distanciaKm} km`}
-                        destination={nextRide.destino}
-                        status={nextRide.status}
-                        onPressDetails={() => navigate('RideDetails', { ride: nextRide, backTo: 'DriverDashboard' })}
-                    />
                 ) : (
-                    <View className="bg-background-paper p-4 rounded-lg border border-surface-border mb-6">
-                        <Text className="text-surface-muted text-center">Nenhuma corrida confirmada.</Text>
-                    </View>
+                    <>
+                        {pendingCard}
+                        {availabilityCard}
+                        <View className="mt-2">{summaryBlock}</View>
+                        {nextRideBlock}
+                    </>
                 )}
-
-                {/* Pedidos de passageiros aguardando o orçamento do motorista */}
-                <TouchableOpacity
-                    className="bg-primary flex-row items-center justify-between p-4 rounded-lg shadow-sm mb-6 mt-4"
-                    onPress={() => navigate('BookingRequests')}
-                >
-                    <View className="flex-row items-center flex-1">
-                        <Ionicons name="cash-outline" size={24} color="#FDD835" />
-                        <View className="ml-3 flex-1">
-                            <Text className="text-white font-bold text-base">Pedidos aguardando orçamento</Text>
-                            <Text className="text-gray-300 text-xs">
-                                {pendingCount > 0 ? 'Toque para enviar o orçamento' : 'Nenhum pedido novo'}
-                            </Text>
-                        </View>
-                    </View>
-                    {pendingCount > 0 && (
-                        <View className="bg-red-500 w-6 h-6 rounded-full items-center justify-center">
-                            <Text className="text-white text-xs font-bold">{pendingCount}</Text>
-                        </View>
-                    )}
-                </TouchableOpacity>
-
             </ScrollView>
 
-            {/* 2. Bottom Nav Componentizada */}
             <DriverBottomNav currentScreen="DriverDashboard" navigate={navigate} />
-
         </SafeAreaView>
     );
 }

@@ -1,15 +1,20 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Alert } from 'react-native';
+import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator, Modal } from 'react-native';
+import { Alert } from '../utils/alert';
 import { Ionicons } from '@expo/vector-icons';
 import { BookingRequestCard } from '../components/BookingRequestCard';
 import { CustomInput } from '../components/CustomInput';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { EmptyState } from '../components/EmptyState';
+import { DriverHeader } from '../components/DriverHeader';
+import { RouteLine } from '../components/RouteLine';
 import { useAuth } from '../contexts/AuthContext';
+import { useResponsive } from '../hooks/useResponsive';
 import api from '../config/api';
 
 export default function BookingRequestsPage({ navigate }: { navigate: (screen: string) => void }) {
     const { driver } = useAuth();
+    const { isDesktop } = useResponsive();
     const [requests, setRequests] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [quoteFor, setQuoteFor] = useState<any | null>(null);
@@ -77,84 +82,86 @@ export default function BookingRequestsPage({ navigate }: { navigate: (screen: s
     }
 
     const suggestedHint = driver?.precoKm && driver.precoKm > 0
-        ? `Sugestão pelo seu preço/km (R$ ${driver.precoKm.toFixed(2).replace('.', ',')}/km × distância).`
-        : 'Defina seu preço/km nas Configurações para sugestões automáticas.';
+        ? `Sugestão pelo seu preço por km (R$ ${driver.precoKm.toFixed(2).replace('.', ',')}/km × distância).`
+        : 'Defina seu preço por km no Perfil para receber uma sugestão automática.';
 
     return (
         <SafeAreaView className="flex-1 bg-background">
+            <DriverHeader
+                title="Pedidos para orçar"
+                subtitle={requests.length > 0 ? `${requests.length} aguardando seu valor` : undefined}
+                showBackButton
+                onBackPress={() => navigate('DriverDashboard')}
+            />
 
-            {/* Cabeçalho */}
-            <View className="flex-row items-center bg-primary pt-12 pb-6 px-4 shadow-sm rounded-b-[40px]">
-                <TouchableOpacity onPress={() => navigate('DriverDashboard')} className="p-2">
-                    <Ionicons name="arrow-back" size={24} color="#ffffff" />
-                </TouchableOpacity>
-                <Text className="text-white text-xl font-bold ml-2">Pedidos para Orçar</Text>
-            </View>
-
-            {/* Lista de Pedidos */}
-            <ScrollView contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator={false}>
-                <Text className="text-surface-muted mb-5 font-medium text-sm">
-                    Envie o orçamento dos pedidos abaixo. O passageiro confirma o valor para fechar a corrida.
+            <ScrollView contentContainerStyle={{ padding: isDesktop ? 32 : 20, paddingTop: isDesktop ? 8 : 20 }} showsVerticalScrollIndicator={false}>
+                <Text className="text-surface-muted mb-5 text-base">
+                    Envie o valor de cada pedido. A corrida fecha quando o passageiro aceitar.
                 </Text>
 
                 {loading ? (
                     <ActivityIndicator size="large" color="#1A237E" style={{ marginTop: 20 }} />
                 ) : requests.length > 0 ? (
-                    requests.map((req) => (
-                        <BookingRequestCard
-                            key={req._id}
-                            passengerName={req.passageiroNome}
-                            time={formatDateTime(req.data, req.hora)}
-                            pickup={req.origem}
-                            destination={req.destino}
-                            distance={`${req.distanciaKm} km`}
-                            category="Padrão"
-                            onQuote={() => openQuote(req)}
-                            onDecline={() => handleDecline(req._id)}
-                        />
-                    ))
+                    <View style={isDesktop ? { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -8 } : undefined}>
+                        {requests.map((req) => (
+                            <View key={req._id} style={isDesktop ? { width: '50%', paddingHorizontal: 8 } : undefined}>
+                                <BookingRequestCard
+                                    passengerName={req.passageiroNome}
+                                    time={formatDateTime(req.data, req.hora)}
+                                    pickup={req.origem}
+                                    destination={req.destino}
+                                    distance={`${req.distanciaKm} km`}
+                                    onQuote={() => openQuote(req)}
+                                    onDecline={() => handleDecline(req._id)}
+                                />
+                            </View>
+                        ))}
+                    </View>
                 ) : (
                     <EmptyState
                         iconName="checkmark-done-circle-outline"
-                        title="Sua lista está zerada"
-                        description="Você não tem nenhuma solicitação nova no momento. Fique online para receber pedidos."
+                        title="Nenhum pedido para orçar"
+                        description="Quando um passageiro pedir uma corrida, ela aparece aqui para você enviar o valor."
                     />
                 )}
             </ScrollView>
 
-            {/* Modal de Orçamento */}
+            {/* Janela de orçamento */}
             <Modal visible={!!quoteFor} transparent animationType="fade" onRequestClose={() => setQuoteFor(null)}>
-                <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
-                    <View className="bg-background-paper rounded-3xl p-6">
-                        <Text className="text-primary font-bold text-lg mb-1">Enviar Orçamento</Text>
-                        <Text className="text-surface-muted text-sm mb-1" numberOfLines={2}>
-                            {quoteFor?.origem} → {quoteFor?.destino}
-                        </Text>
-                        <Text className="text-surface-muted text-xs mb-4">
-                            Distância: {quoteFor?.distanciaKm} km. {suggestedHint}
-                        </Text>
+                <View style={{ flex: 1, backgroundColor: 'rgba(14,20,82,0.45)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+                    <View className="bg-background-paper rounded-2xl p-6 w-full" style={{ maxWidth: 460 }}>
+                        <View className="flex-row items-start justify-between mb-4">
+                            <View className="flex-1">
+                                <Text className="text-ink font-bold text-xl">Enviar orçamento</Text>
+                                <Text className="text-surface-muted text-sm mt-0.5">{quoteFor?.passageiroNome}</Text>
+                            </View>
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setQuoteFor(null)} style={{ padding: 4 }}>
+                                <Ionicons name="close" size={22} color="#646A8A" />
+                            </TouchableOpacity>
+                        </View>
+
+                        {quoteFor && (
+                            <View className="bg-surface-subtle rounded-xl p-4 mb-4">
+                                <RouteLine origin={quoteFor.origem} destination={quoteFor.destino} compact />
+                                <Text className="text-surface-muted text-sm mt-3">Distância: {quoteFor.distanciaKm} km</Text>
+                            </View>
+                        )}
 
                         <CustomInput
+                            label="Valor da corrida (R$)"
+                            hint={suggestedHint}
                             iconName="cash-outline"
-                            placeholder="Valor da corrida (R$)"
+                            placeholder="0,00"
                             keyboardType="numeric"
                             value={quoteValue}
                             onChangeText={setQuoteValue}
                         />
 
-                        {submitting ? (
-                            <ActivityIndicator size="large" color="#1A237E" />
-                        ) : (
-                            <PrimaryButton title="Enviar Orçamento" onPress={submitQuote} />
-                        )}
-
-                        <TouchableOpacity className="mt-3 items-center p-2" onPress={() => setQuoteFor(null)}>
-                            <Text className="text-surface-muted font-bold">Cancelar</Text>
-                        </TouchableOpacity>
+                        <PrimaryButton title="Enviar orçamento" icon="send" onPress={submitQuote} loading={submitting} />
+                        <PrimaryButton title="Cancelar" variant="ghost" onPress={() => setQuoteFor(null)} />
                     </View>
                 </View>
             </Modal>
-
         </SafeAreaView>
     );
 }

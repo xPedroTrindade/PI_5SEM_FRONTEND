@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, SafeAreaView, ScrollView, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { RegisterPassengerModal } from '../components/RegisterPassengerModal';
 import { EmptyState } from '../components/EmptyState';
 import { Avatar } from '../components/Avatar';
+import { DriverHeader } from '../components/DriverHeader';
+import { PrimaryButton } from '../components/PrimaryButton';
 import { useAuth } from '../contexts/AuthContext';
+import { useResponsive, contentPadding } from '../hooks/useResponsive';
 import api from '../config/api';
 
 interface Props {
@@ -13,6 +16,7 @@ interface Props {
 
 export default function DriverPassengersPage({ navigate }: Props) {
     const { driver } = useAuth();
+    const { isDesktop } = useResponsive();
     const [passengers, setPassengers] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [showAdd, setShowAdd] = useState(false);
@@ -31,50 +35,55 @@ export default function DriverPassengersPage({ navigate }: Props) {
 
     return (
         <SafeAreaView className="flex-1 bg-background">
+            <DriverHeader
+                title="Meus passageiros"
+                subtitle={passengers.length > 0 ? `${passengers.length} cadastrados` : undefined}
+                showBackButton
+                onBackPress={() => navigate('DriverSettings')}
+            />
 
-            {/* Cabeçalho */}
-            <View className="flex-row items-center bg-primary pt-12 pb-6 px-4 shadow-sm rounded-b-[40px]">
-                <TouchableOpacity onPress={() => navigate('DriverSettings')} className="p-2">
-                    <Ionicons name="arrow-back" size={24} color="#ffffff" />
-                </TouchableOpacity>
-                <Text className="text-white text-xl font-bold ml-2">Meus Passageiros</Text>
-            </View>
-
-            <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
-                <Text className="text-surface-muted mb-5 font-medium text-sm">
-                    Cadastre seus passageiros frequentes. Eles viram contas reais (podem logar no app) e aparecem no dropdown ao adicionar uma corrida.
-                </Text>
+            <ScrollView contentContainerStyle={contentPadding(isDesktop)} showsVerticalScrollIndicator={false}>
+                <View className="flex-row items-center justify-between mb-5" style={{ gap: 16 }}>
+                    <Text className="text-surface-muted text-base flex-1">
+                        Passageiros cadastrados aparecem na lista ao registrar uma corrida.
+                    </Text>
+                    <View style={{ width: isDesktop ? 240 : 150 }}>
+                        <PrimaryButton title={isDesktop ? 'Cadastrar passageiro' : 'Cadastrar'} icon="person-add-outline" onPress={() => setShowAdd(true)} style={{ marginTop: 0 }} />
+                    </View>
+                </View>
 
                 {loading ? (
                     <ActivityIndicator size="large" color="#1A237E" style={{ marginTop: 20 }} />
                 ) : passengers.length > 0 ? (
-                    passengers.map((p) => (
-                        <View key={p._id} className="flex-row items-center bg-background-paper p-4 rounded-2xl border border-surface-border mb-3">
-                            <Avatar size="md" />
-                            <View className="ml-3 flex-1">
-                                <Text className="text-primary font-bold">{p.nome}</Text>
-                                <Text className="text-surface-muted text-xs">{p.email}</Text>
-                                {p.telefone ? <Text className="text-surface-muted text-xs">{p.telefone}</Text> : null}
+                    <View style={isDesktop ? { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 } : undefined}>
+                        {passengers.map((p) => (
+                            <View key={p._id} style={isDesktop ? { width: '50%', paddingHorizontal: 6 } : undefined}>
+                                <View className="flex-row items-center bg-background-paper p-4 rounded-2xl border border-surface-border mb-3">
+                                    <Avatar size="md" />
+                                    <View className="ml-3 flex-1">
+                                        <Text className="text-ink font-bold text-base" numberOfLines={1}>{p.nome}</Text>
+                                        <Text className="text-surface-muted text-sm" numberOfLines={1}>{p.email}</Text>
+                                    </View>
+                                    {p.telefone ? (
+                                        <View className="flex-row items-center bg-surface-subtle rounded-full px-3 py-1">
+                                            <Ionicons name="call-outline" size={14} color="#3B4063" />
+                                            <Text className="text-ink-soft text-xs font-semibold ml-1">{p.telefone}</Text>
+                                        </View>
+                                    ) : null}
+                                </View>
                             </View>
-                        </View>
-                    ))
+                        ))}
+                    </View>
                 ) : (
                     <EmptyState
                         iconName="people-outline"
                         title="Nenhum passageiro ainda"
-                        description="Cadastre seu primeiro passageiro para agilizar o agendamento das corridas."
+                        description="Cadastre seus passageiros frequentes para agilizar o registro das corridas."
+                        actionTitle="Cadastrar passageiro"
+                        onAction={() => setShowAdd(true)}
                     />
                 )}
             </ScrollView>
-
-            {/* FAB Cadastrar */}
-            <TouchableOpacity
-                onPress={() => setShowAdd(true)}
-                className="absolute bottom-6 right-6 bg-accent w-14 h-14 rounded-full items-center justify-center shadow-lg"
-                activeOpacity={0.85}
-            >
-                <Ionicons name="add" size={32} color="#1A237E" />
-            </TouchableOpacity>
 
             <RegisterPassengerModal
                 visible={showAdd}

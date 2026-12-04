@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, SafeAreaView, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, SafeAreaView, ScrollView } from 'react-native';
+import { Alert } from '../utils/alert';
 import { CustomInput } from '../components/CustomInput';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { AuthHero } from '../components/AuthHero';
 import { Ionicons } from '@expo/vector-icons';
+import { useResponsive } from '../hooks/useResponsive';
 import api from '../config/api';
 
 interface Props {
@@ -10,6 +13,7 @@ interface Props {
 }
 
 export default function ForgotPasswordPage({ navigate }: Props) {
+    const { isDesktop } = useResponsive();
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -33,39 +37,50 @@ export default function ForgotPasswordPage({ navigate }: Props) {
         }
     }
 
+    const form = (
+        <>
+            <Text className="text-ink font-bold" style={{ fontSize: isDesktop ? 30 : 22 }}>Recuperar senha</Text>
+            <Text className="text-surface-muted text-base mt-1 mb-6">
+                Informe o email da sua conta. Vamos enviar um link para você criar uma senha nova.
+            </Text>
+
+            <CustomInput
+                label="Email"
+                iconName="mail-outline"
+                placeholder="nome@email.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                value={email}
+                onChangeText={setEmail}
+                onSubmitEditing={handleEnviar}
+            />
+
+            <PrimaryButton title="Enviar link" onPress={handleEnviar} loading={loading} />
+        </>
+    );
+
     return (
         <SafeAreaView className="flex-1 bg-background">
-            <View className="flex-1 px-6 justify-center">
+            <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+                {!isDesktop && <AuthHero title="Vamos recuperar seu acesso." onBack={() => navigate('Login')} />}
 
-                <Text className="text-3xl font-bold text-primary mb-2 text-center mt-10">Recuperar Senha</Text>
-                <Text className="text-gray-600 text-center mb-8 px-4">
-                    Digite seu endereço de e-mail para receber um link de redefinição de senha.
-                </Text>
+                <View className={isDesktop ? 'flex-1 justify-center px-12' : 'px-5'} style={isDesktop ? undefined : { marginTop: -36 }}>
+                    {isDesktop ? form : (
+                        <View className="bg-background-paper rounded-2xl border border-surface-border p-6">{form}</View>
+                    )}
 
-                <CustomInput
-                    iconName="mail-outline"
-                    placeholder="Email"
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    value={email}
-                    onChangeText={setEmail}
-                />
-
-                {loading ? (
-                    <ActivityIndicator size="large" color="#1A237E" />
-                ) : (
-                    <PrimaryButton title="Enviar Link" onPress={handleEnviar} />
-                )}
-
-                <TouchableOpacity
-                    className="w-full items-center mt-6 flex-row justify-center"
-                    onPress={() => navigate('Login')}
-                >
-                    <Ionicons name="arrow-back" size={16} color="#1A237E" />
-                    <Text className="text-primary font-bold ml-2">Voltar para o Login</Text>
-                </TouchableOpacity>
-
-            </View>
+                    <TouchableOpacity
+                        className="flex-row items-center justify-center mt-6 mb-8"
+                        style={{ minHeight: 44 }}
+                        onPress={() => navigate('Login')}
+                        accessibilityRole="link"
+                    >
+                        <Ionicons name="arrow-back" size={16} color="#1A237E" />
+                        <Text className="text-primary font-bold ml-2">Voltar para o login</Text>
+                    </TouchableOpacity>
+                </View>
+            </ScrollView>
         </SafeAreaView>
     );
 }
