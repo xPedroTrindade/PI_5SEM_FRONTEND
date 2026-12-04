@@ -7,14 +7,14 @@ interface StatusBadgeProps {
     status: string;
 }
 
+// Selo de status: ponto colorido + texto (a cor nunca é a única pista).
 export function StatusBadge({ status }: StatusBadgeProps) {
-    const { label, badge, text } = statusInfo(status);
+    const { label, badge, text, dot } = statusInfo(status);
 
     return (
-        <View className={`px-2 py-1 rounded-md border ${badge}`}>
-            <Text className={`text-[10px] font-bold uppercase tracking-wider ${text}`}>
-                {label}
-            </Text>
+        <View accessibilityLabel={`Status: ${label}`} className={`flex-row items-center px-2.5 py-1 rounded-full border ${badge}`}>
+            <View className={`rounded-full mr-1.5 ${dot}`} style={{ width: 6, height: 6 }} />
+            <Text className={`text-xs font-semibold ${text}`}>{label}</Text>
         </View>
     );
 }

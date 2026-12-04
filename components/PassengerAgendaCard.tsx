@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar } from '../components/Avatar';
+import { Avatar } from './Avatar';
 import { StatusBadge } from './StatusBadge';
 import { isActive } from '../utils/rideStatus';
 
@@ -20,51 +20,45 @@ export function PassengerAgendaCard({ time, driverName, carInfo, status, onCance
     const isEditable = isActive(status);
 
     return (
-        <View className={`bg-background-paper p-4 rounded-xl shadow-sm border border-surface-border mb-4 ${status === 'cancelada' ? 'opacity-60' : ''}`}>
-
-            {/* Topo: Horário e Status */}
-            <View className="flex-row justify-between items-center mb-3">
+        <View className={`bg-background-paper p-4 rounded-2xl border border-surface-border mb-3 ${status === 'cancelada' ? 'opacity-60' : ''}`}>
+            <View className="flex-row justify-between items-center mb-4">
                 <View className="flex-row items-center">
                     <Ionicons name="time-outline" size={18} color="#1A237E" />
-                    <Text className="text-lg font-bold text-primary ml-1">{time}</Text>
+                    <Text className="text-ink font-bold text-lg ml-1.5">{time}</Text>
                 </View>
                 <StatusBadge status={status} />
             </View>
 
-            {/* Info do Motorista */}
-            <View className="flex-row items-center mb-4 bg-gray-50 p-3 rounded-lg border border-surface-border">
-                <View className="mr-3">
-                    <Avatar size="md" />
-                </View>
-                <View className="flex-1">
-                    <Text className="text-base font-bold text-primary">{driverName}</Text>
-                    <Text className="text-surface-muted text-xs">
-                        {carInfo || (status === 'em_andamento' ? 'Corrida em andamento' : 'Corrida confirmada')}
+            <View className="flex-row items-center">
+                <Avatar size="md" />
+                <View className="flex-1 ml-3">
+                    <Text className="text-ink font-bold text-base">{driverName}</Text>
+                    <Text className="text-surface-muted text-sm">
+                        {carInfo || (status === 'em_andamento' ? 'Corrida em andamento' : 'Seu motorista')}
                     </Text>
                 </View>
-                {status === 'confirmada' && (
-                    <Ionicons name="shield-checkmark" size={20} color="#4CAF50" />
-                )}
             </View>
 
-            {/* Botões de Ação (Só aparecem se a corrida não foi concluída/cancelada) */}
             {isEditable && (
-                <View className="flex-row justify-between pt-3 border-t border-surface-border">
+                <View className="flex-row mt-4" style={{ gap: 10 }}>
                     <TouchableOpacity
-                        className="flex-1 flex-row justify-center items-center py-2 mr-2 bg-red-50 rounded-lg border border-red-100"
+                        accessibilityRole="button"
+                        className="flex-1 flex-row justify-center items-center rounded-xl border border-red-200"
+                        style={{ minHeight: 44 }}
                         onPress={onCancel}
                     >
-                        <Ionicons name="close-circle-outline" size={18} color="#EF4444" />
-                        <Text className="text-red-500 font-bold ml-1 text-sm">Cancelar</Text>
+                        <Ionicons name="close-circle-outline" size={18} color="#DC2626" />
+                        <Text className="text-status-danger font-bold ml-1.5">Cancelar</Text>
                     </TouchableOpacity>
-
                     {status !== 'em_andamento' && (
                         <TouchableOpacity
-                            className="flex-1 flex-row justify-center items-center py-2 ml-2 bg-blue-50 rounded-lg border border-blue-100"
+                            accessibilityRole="button"
+                            className="flex-1 flex-row justify-center items-center rounded-xl border border-surface-border"
+                            style={{ minHeight: 44 }}
                             onPress={onReschedule}
                         >
-                            <Ionicons name="calendar-outline" size={18} color="#3B82F6" />
-                            <Text className="text-blue-600 font-bold ml-1 text-sm">Reagendar</Text>
+                            <Ionicons name="calendar-outline" size={18} color="#1A237E" />
+                            <Text className="text-primary font-bold ml-1.5">Reagendar</Text>
                         </TouchableOpacity>
                     )}
                 </View>

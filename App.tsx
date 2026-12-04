@@ -7,6 +7,8 @@ NativeWindStyleSheet.setOutput({
 });
 
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AppShell } from './components/layout/AppShell';
+import { DialogHost } from './components/DialogHost';
 
 import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
@@ -51,7 +53,7 @@ function AppNavigator() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F5F5' }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F3F4F8' }}>
         <ActivityIndicator size="large" color="#1A237E" />
       </View>
     );
@@ -75,7 +77,8 @@ function AppNavigator() {
       : currentScreen;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F5F5F5' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F3F4F8' }}>
+      <AppShell screen={screen} navigate={navigate}>
       {screen === 'Login' && <LoginPage navigate={navigate} />}
       {screen === 'Register' && <RegisterPage navigate={navigate} />}
       {screen === 'Forgot' && <ForgotPasswordPage navigate={navigate} />}
@@ -100,6 +103,8 @@ function AppNavigator() {
       {screen === 'PassengerProfile' && <PassengerProfilePage navigate={navigate} />}
       {screen === 'Notifications' && <NotificationsPage navigate={navigate} />}
       {screen === 'UnavailablePeriods' && <UnavailablePeriodsPage navigate={navigate} />}
+      </AppShell>
+      <DialogHost />
     </SafeAreaView>
   );
 }

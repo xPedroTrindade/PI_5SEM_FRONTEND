@@ -51,18 +51,18 @@ export function DatePickerModal({ visible, value, onSelect, onClose, minDate }: 
             <TouchableOpacity
                 activeOpacity={1}
                 onPress={onClose}
-                style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 24 }}
+                style={{ flex: 1, backgroundColor: 'rgba(14,20,82,0.45)', justifyContent: 'center', alignItems: 'center', padding: 24 }}
             >
-                <TouchableOpacity activeOpacity={1} onPress={() => {}} style={{ width: '100%', maxWidth: 360 }} className="bg-background-paper rounded-3xl p-5 shadow-lg">
+                <TouchableOpacity activeOpacity={1} onPress={() => {}} style={{ width: '100%', maxWidth: 380 }} className="bg-background-paper rounded-2xl p-5">
 
                     {/* Cabeçalho: mês/ano + navegação */}
                     <View className="flex-row items-center justify-between mb-4">
-                        <TouchableOpacity onPress={() => setViewDate(new Date(year, month - 1, 1))} className="p-2">
-                            <Ionicons name="chevron-back" size={22} color="#1A237E" />
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mês anterior" onPress={() => setViewDate(new Date(year, month - 1, 1))} className="bg-primary-tint rounded-full items-center justify-center" style={{ width: 40, height: 40 }}>
+                            <Ionicons name="chevron-back" size={20} color="#1A237E" />
                         </TouchableOpacity>
-                        <Text className="text-primary font-bold text-base">{MONTHS[month]} {year}</Text>
-                        <TouchableOpacity onPress={() => setViewDate(new Date(year, month + 1, 1))} className="p-2">
-                            <Ionicons name="chevron-forward" size={22} color="#1A237E" />
+                        <Text className="text-ink font-bold text-lg">{MONTHS[month]} {year}</Text>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Próximo mês" onPress={() => setViewDate(new Date(year, month + 1, 1))} className="bg-primary-tint rounded-full items-center justify-center" style={{ width: 40, height: 40 }}>
+                            <Ionicons name="chevron-forward" size={20} color="#1A237E" />
                         </TouchableOpacity>
                     </View>
 
@@ -70,7 +70,7 @@ export function DatePickerModal({ visible, value, onSelect, onClose, minDate }: 
                     <View className="flex-row mb-1">
                         {WEEKDAYS.map((w, i) => (
                             <View key={i} style={{ width: `${100 / 7}%` }} className="items-center">
-                                <Text className="text-surface-muted text-[11px] font-bold">{w}</Text>
+                                <Text className="text-surface-muted text-xs font-semibold">{w}</Text>
                             </View>
                         ))}
                     </View>
@@ -82,15 +82,18 @@ export function DatePickerModal({ visible, value, onSelect, onClose, minDate }: 
                             const selected = !!(cell && value && isSameDay(cell, value));
                             const todayCell = !!(cell && isSameDay(cell, today));
                             return (
-                                <View key={idx} style={{ width: `${100 / 7}%`, height: 44 }} className="items-center justify-center">
+                                <View key={idx} style={{ width: `${100 / 7}%`, height: 46 }} className="items-center justify-center">
                                     {cell && (
                                         <TouchableOpacity
+                                            accessibilityRole="button"
+                                            accessibilityState={{ disabled, selected }}
+                                            accessibilityLabel={`${cell.getDate()} de ${MONTHS[month]}`}
                                             disabled={disabled}
                                             onPress={() => { onSelect(cell); onClose(); }}
-                                            className="w-9 h-9 rounded-full items-center justify-center"
-                                            style={selected ? { backgroundColor: '#1A237E' } : todayCell ? { borderWidth: 1, borderColor: '#1A237E' } : undefined}
+                                            className="rounded-full items-center justify-center"
+                                            style={[{ width: 40, height: 40 }, selected ? { backgroundColor: '#1A237E' } : todayCell ? { borderWidth: 2, borderColor: '#FDD835' } : null]}
                                         >
-                                            <Text style={{ fontSize: 14, color: disabled ? '#D1D5DB' : selected ? '#FFFFFF' : '#1A237E', fontWeight: selected ? '700' : '400' }}>
+                                            <Text style={{ fontSize: 15, color: disabled ? '#C5C8D8' : selected ? '#FFFFFF' : '#161A3A', fontWeight: selected || todayCell ? '700' : '500' }}>
                                                 {cell.getDate()}
                                             </Text>
                                         </TouchableOpacity>
@@ -102,8 +105,8 @@ export function DatePickerModal({ visible, value, onSelect, onClose, minDate }: 
 
                     {/* Rodapé */}
                     <View className="flex-row justify-end mt-3">
-                        <TouchableOpacity onPress={onClose} className="px-4 py-2">
-                            <Text className="text-surface-muted font-bold">Fechar</Text>
+                        <TouchableOpacity accessibilityRole="button" onPress={onClose} className="px-4 rounded-xl items-center justify-center" style={{ minHeight: 44 }}>
+                            <Text className="text-primary font-bold">Fechar</Text>
                         </TouchableOpacity>
                     </View>
                 </TouchableOpacity>

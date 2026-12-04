@@ -9,22 +9,20 @@ interface SegmentedControlProps {
 
 export function SegmentedControl({ options, selectedValue, onValueChange }: SegmentedControlProps) {
     return (
-        <View className="flex-row bg-gray-200 rounded-lg p-1 w-full">
+        <View accessibilityRole="radiogroup" className="flex-row bg-background-paper border border-surface-border rounded-xl p-1 w-full">
             {options.map((option) => {
                 const isSelected = selectedValue === option;
-
                 return (
                     <TouchableOpacity
                         key={option}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: isSelected }}
                         onPress={() => onValueChange(option)}
                         activeOpacity={0.8}
-                        className={`flex-1 py-3 rounded-md items-center ${isSelected ? 'bg-background-paper shadow-sm border border-surface-border' : ''
-                            }`}
+                        className={`flex-1 rounded-lg items-center justify-center ${isSelected ? 'bg-primary' : ''}`}
+                        style={{ minHeight: 44 }}
                     >
-                        <Text className={`font-bold ${isSelected ? 'text-primary' : 'text-surface-muted'
-                            }`}>
-                            {option}
-                        </Text>
+                        <Text className={`font-bold ${isSelected ? 'text-white' : 'text-surface-muted'}`}>{option}</Text>
                     </TouchableOpacity>
                 );
             })}

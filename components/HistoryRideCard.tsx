@@ -17,34 +17,30 @@ export function HistoryRideCard({ passengerName, dateTime, distance, totalPrice,
     const isCompleted = status === 'concluida';
 
     return (
-        <View className="bg-white p-4 rounded-xl shadow-sm border border-surface-border mb-4">
-            {/* Cabeçalho do Card */}
-            <View className="flex-row justify-between items-center mb-3 border-b border-surface-border pb-3">
-                <View>
-                    <Text className="text-base font-bold text-primary">{passengerName}</Text>
-                    <Text className="text-surface-muted text-xs">{dateTime}</Text>
+        <View className="bg-background-paper p-4 rounded-2xl border border-surface-border mb-3">
+            <View className="flex-row justify-between items-start mb-4">
+                <View className="flex-1 mr-2">
+                    <Text className="text-ink font-bold text-base" numberOfLines={1}>{passengerName}</Text>
+                    <Text className="text-surface-muted text-sm mt-0.5">{dateTime}</Text>
                 </View>
                 <StatusBadge status={status} />
             </View>
 
-            {/* Corpo do Card (Dados da Viagem e Financeiro) */}
-            <View className="flex-row justify-between items-end">
-                {/* Lado Esquerdo: Distância e Preço Total */}
-                <View>
-                    <View className="flex-row items-center mb-1">
-                        <Ionicons name="analytics-outline" size={16} color="#9CA3AF" />
-                        <Text className="text-gray-600 text-sm ml-1">{distance}</Text>
+            <View className="flex-row bg-surface-subtle rounded-xl p-3">
+                <View className="flex-1">
+                    <Text className="text-surface-muted text-xs mb-1">Distância</Text>
+                    <View className="flex-row items-center">
+                        <Ionicons name="navigate-outline" size={14} color="#3B4063" />
+                        <Text className="text-ink font-semibold ml-1">{distance}</Text>
                     </View>
-                    <Text className="text-surface-muted text-xs mt-1">Valor Cobrado:</Text>
-                    <Text className="text-gray-800 font-medium line-through decoration-gray-400">R$ {totalPrice}</Text>
                 </View>
-
-                {/* Lado Direito: Lucro Líquido em Destaque (Estética Fintech) */}
-                <View className="items-end bg-gray-50 p-2 rounded-lg border border-surface-border">
-                    <Text className="text-xs font-bold text-surface-muted uppercase tracking-wider mb-1">Lucro Líquido</Text>
-                    <Text className={`text-2xl font-extrabold ${isCompleted ? 'text-status-success' : 'text-surface-muted'}`}>
-                        R$ {netProfit}
-                    </Text>
+                <View className="flex-1">
+                    <Text className="text-surface-muted text-xs mb-1">Valor cobrado</Text>
+                    <Text className="text-ink font-semibold">R$ {totalPrice}</Text>
+                </View>
+                <View className="flex-1 items-end">
+                    <Text className="text-surface-muted text-xs mb-1">Lucro líquido</Text>
+                    <Text className={`font-bold text-lg ${isCompleted ? 'text-status-success' : 'text-surface-muted'}`}>R$ {netProfit}</Text>
                 </View>
             </View>
         </View>

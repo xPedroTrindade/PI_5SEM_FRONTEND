@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar } from './Avatar';
+import { RouteLine } from './RouteLine';
 
 interface BookingRequestCardProps {
     passengerName: string;
@@ -9,84 +10,62 @@ interface BookingRequestCardProps {
     pickup: string; // origem
     destination: string;
     distance: string;
-    category?: string; // Padrão ou VIP
+    category?: string; // mantido por compatibilidade
     onQuote: () => void;
     onDecline: () => void;
 }
 
-export function BookingRequestCard({
-    passengerName,
-    time,
-    pickup,
-    destination,
-    distance,
-    category = 'Padrão',
-    onQuote,
-    onDecline,
-}: BookingRequestCardProps) {
+export function BookingRequestCard({ passengerName, time, pickup, destination, distance, onQuote, onDecline }: BookingRequestCardProps) {
     return (
-        <View className="bg-background-paper p-4 rounded-2xl shadow-sm border border-surface-border mb-5">
-
-            {/* 1. Cabeçalho: Horário do Agendamento */}
-            <View className="flex-row items-center justify-between mb-4 bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-                <View className="flex-row items-center">
-                    <Ionicons name="calendar-outline" size={16} color="#1A237E" />
-                    <Text className="text-primary font-bold ml-2 text-xs uppercase tracking-wider">Agendado para</Text>
-                </View>
-                <Text className="text-primary font-extrabold text-sm">{time}</Text>
-            </View>
-
-            {/* 2. Info do Passageiro + tag "A orçar" */}
-            <View className="flex-row justify-between items-center mb-4">
+        <View className="bg-background-paper rounded-2xl border border-surface-border mb-4 p-5">
+            {/* Quem e quando */}
+            <View className="flex-row items-center justify-between mb-5">
                 <View className="flex-row items-center flex-1">
                     <Avatar size="md" />
-                    <View className="ml-3">
-                        <Text className="text-base font-bold text-primary">{passengerName}</Text>
+                    <View className="ml-3 flex-1">
+                        <Text className="text-ink font-bold text-base" numberOfLines={1}>{passengerName}</Text>
                         <View className="flex-row items-center mt-0.5">
-                            <Ionicons name="star" size={12} color="#F59E0B" />
-                            <Text className="text-surface-muted text-xs ml-1 font-medium">4.9 • {category}</Text>
+                            <Ionicons name="calendar-outline" size={14} color="#646A8A" />
+                            <Text className="text-surface-muted text-sm ml-1">{time}</Text>
                         </View>
                     </View>
                 </View>
-
-                <View className="bg-accent-light px-3 py-1.5 rounded-full">
-                    <Text className="text-primary text-[10px] font-black uppercase tracking-wider">A orçar</Text>
+                <View className="bg-accent-light rounded-full px-3 py-1">
+                    <Text className="text-primary text-xs font-bold">A orçar</Text>
                 </View>
             </View>
 
-            {/* 3. Trajeto Completo */}
-            <View className="mb-5 pl-1">
-                <View className="flex-row items-center mb-2">
-                    <View className="w-2 h-2 rounded-full bg-status-info mr-3" />
-                    <Text className="text-surface-muted text-xs flex-1" numberOfLines={1}>{pickup}</Text>
-                </View>
-                <View className="flex-row items-center">
-                    <View className="w-2 h-2 rounded-full bg-status-danger mr-3" />
-                    <Text className="text-primary font-medium text-sm flex-1" numberOfLines={1}>{destination}</Text>
-                    <Text className="text-surface-muted text-xs font-bold bg-gray-100 px-2 py-1 rounded-md">{distance}</Text>
-                </View>
-            </View>
+            <RouteLine
+                origin={pickup}
+                destination={destination}
+                trailing={
+                    <View className="bg-surface-subtle border border-surface-border rounded-full px-2.5 py-1">
+                        <Text className="text-ink-soft text-xs font-semibold">{distance}</Text>
+                    </View>
+                }
+            />
 
-            {/* 4. Botões de Ação */}
-            <View className="flex-row justify-between border-t border-gray-100 pt-4">
+            <View className="flex-row mt-5" style={{ gap: 10 }}>
                 <TouchableOpacity
-                    className="flex-1 items-center justify-center py-3 bg-red-50 rounded-xl border border-red-100 mr-2"
+                    accessibilityRole="button"
+                    className="flex-1 items-center justify-center rounded-xl border border-red-200 bg-background-paper"
+                    style={{ minHeight: 48 }}
                     onPress={onDecline}
                     activeOpacity={0.7}
                 >
-                    <Text className="text-status-danger font-bold text-sm">Recusar</Text>
+                    <Text className="text-status-danger font-bold">Recusar</Text>
                 </TouchableOpacity>
-
                 <TouchableOpacity
-                    className="flex-1 flex-row items-center justify-center py-3 bg-primary rounded-xl shadow-sm ml-2"
+                    accessibilityRole="button"
+                    className="items-center justify-center rounded-xl bg-accent flex-row"
+                    style={{ minHeight: 48, flex: 2 }}
                     onPress={onQuote}
-                    activeOpacity={0.8}
+                    activeOpacity={0.85}
                 >
-                    <Ionicons name="cash-outline" size={18} color="#fff" />
-                    <Text className="text-white font-bold ml-2 text-sm">Enviar Orçamento</Text>
+                    <Ionicons name="pricetag-outline" size={18} color="#1A237E" />
+                    <Text className="text-primary font-bold ml-2">Enviar orçamento</Text>
                 </TouchableOpacity>
             </View>
-
         </View>
     );
 }

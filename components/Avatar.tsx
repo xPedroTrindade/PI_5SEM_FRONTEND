@@ -7,27 +7,20 @@ interface AvatarProps {
     size?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
+const PX = { sm: 32, md: 40, lg: 48, xl: 96 };
+const ICON = { sm: 16, md: 20, lg: 24, xl: 44 };
+
 export function Avatar({ imageUrl, size = 'md' }: AvatarProps) {
-    // Definindo os tamanhos do Tailwind
-    const sizeClasses = {
-        sm: 'w-8 h-8',    // Para listas
-        md: 'w-10 h-10',  // Padrão para Cards
-        lg: 'w-12 h-12',  // Para cabeçalhos
-        xl: 'w-24 h-24',  // Para a tela de Perfil
-    };
-
-    const iconSizes = { sm: 16, md: 20, lg: 24, xl: 40 };
-
+    const px = PX[size];
     return (
-        <View className={`${sizeClasses[size]} bg-gray-200 rounded-full items-center justify-center overflow-hidden border border-surface-border`}>
+        <View
+            className="bg-primary-tint rounded-full items-center justify-center overflow-hidden"
+            style={{ width: px, height: px }}
+        >
             {imageUrl ? (
-                <Image
-                    source={{ uri: imageUrl }}
-                    className="w-full h-full"
-                    resizeMode="cover"
-                />
+                <Image source={{ uri: imageUrl }} style={{ width: px, height: px }} resizeMode="cover" />
             ) : (
-                <Ionicons name="person" size={iconSizes[size]} color="#9CA3AF" />
+                <Ionicons name="person" size={ICON[size]} color="#1A237E" />
             )}
         </View>
     );
