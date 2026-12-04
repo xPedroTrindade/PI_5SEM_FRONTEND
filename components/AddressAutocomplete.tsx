@@ -20,6 +20,7 @@ export function AddressAutocomplete({ placeholder, iconName, initialValue = '', 
     const [loading, setLoading] = useState(false);
     const [confirmed, setConfirmed] = useState(false);
     const [focused, setFocused] = useState(false);
+    const [searchError, setSearchError] = useState<string | null>(null);
     const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => { setQuery(initialValue); }, [initialValue]);
@@ -27,6 +28,7 @@ export function AddressAutocomplete({ placeholder, iconName, initialValue = '', 
     function handleChange(text: string) {
         setQuery(text);
         setConfirmed(false);
+        setSearchError(null);
         if (debounce.current) clearTimeout(debounce.current);
         if (text.length < 3) { setSuggestions([]); return; }
         debounce.current = setTimeout(async () => {
@@ -34,7 +36,10 @@ export function AddressAutocomplete({ placeholder, iconName, initialValue = '', 
             try {
                 const results = await searchAddress(text);
                 setSuggestions(results);
-            } catch { }
+            } catch (err: any) {
+                setSuggestions([]);
+                setSearchError(err?.response?.data?.error ?? 'Não foi possível buscar endereços agora. Tente de novo em instantes.');
+            }
             finally { setLoading(false); }
         }, 400);
     }
@@ -49,8 +54,9 @@ export function AddressAutocomplete({ placeholder, iconName, initialValue = '', 
             setQuery(short);
             setConfirmed(true);
             onLocationSelect(loc);
-        } catch {
-            // se não conseguir resolver, mantém o texto digitado
+        } catch (err: any) {
+            // mantém o texto digitado e explica o que houve
+            setSearchError(err?.response?.data?.error ?? 'Não foi possível confirmar este endereço. Tente outra sugestão.');
         } finally {
             setLoading(false);
         }
@@ -99,6 +105,13 @@ export function AddressAutocomplete({ placeholder, iconName, initialValue = '', 
                             : null
                 }
             </View>
+
+            {searchError && (
+                <View accessibilityRole="alert" className="flex-row items-center mt-1.5">
+                    <Ionicons name="alert-circle-outline" size={16} color="#DC2626" />
+                    <Text className="text-status-danger text-sm ml-1.5 flex-1">{searchError}</Text>
+                </View>
+            )}
 
             {/* Sugestões no fluxo da página (não flutuam por cima dos outros campos) */}
             {suggestions.length > 0 && (
