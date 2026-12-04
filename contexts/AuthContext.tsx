@@ -14,6 +14,7 @@ interface DriverInfo {
   driverId: string;
   precoKm: number;
   disponivel: boolean;
+  combustivelPreco?: number | null; // R$/litro padrão do perfil (calculadora do orçamento)
 }
 
 interface AuthContextData {
@@ -110,7 +111,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!driver?.driverId) return;
     try {
       const { data } = await api.get(`/api/drivers/${driver.driverId}`);
-      const updated: DriverInfo = { driverId: driver.driverId, precoKm: data.precoKm, disponivel: data.disponivel };
+      const updated: DriverInfo = {
+        driverId: driver.driverId,
+        precoKm: Number(data.precoKm ?? 0),
+        disponivel: data.disponivel,
+        combustivelPreco: data.combustivelPreco != null ? Number(data.combustivelPreco) : null,
+      };
       await AsyncStorage.setItem('@driverpro:driver', JSON.stringify(updated));
       setDriver(updated);
     } catch {}

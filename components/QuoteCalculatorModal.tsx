@@ -1,15 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Modal, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CustomInput } from './CustomInput';
 import { PrimaryButton } from './PrimaryButton';
-import { CustomCheckbox } from './CustomCheckbox';
 import { RouteLine } from './RouteLine';
 import { useResponsive } from '../hooks/useResponsive';
 import api from '../config/api';
 
-// Último preço do combustível usado (por aparelho), para não digitar toda vez.
+// Último preço do combustível digitado neste aparelho (reserva quando o perfil não tem).
 const FUEL_KEY = 'driverpro:combustivelPreco';
 
 // "1.234,56" e "50,5" (formato BR) ou "50.5": com vírgula, o ponto é milhar; sem vírgula, é decimal.
@@ -18,7 +17,6 @@ const parse = (v: string) => {
     const n = parseFloat(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
     return isNaN(n) ? 0 : n;
 };
-const parseSimple = parse;
 const brl = (n: number) => `R$ ${n.toFixed(2).replace('.', ',')}`;
 const num = (n: number, d = 2) => n.toFixed(d).replace('.', ',');
 
@@ -32,40 +30,38 @@ export interface QuotePayload {
 
 interface Props {
     ride: any | null;
-    defaultPricePerKm?: number; // preço/km do perfil
-    vehicleConsumption?: number | null; // km/l do veículo cadastrado
+    defaultPricePerKm?: number;          // perfil: preço por km
+    defaultFuelPrice?: number | null;    // perfil: R$/litro
+    vehicleConsumption?: number | null;  // veículo: km/l
     submitting: boolean;
     onClose: () => void;
-    onSubmit: (payload: QuotePayload, savePricePerKm: boolean) => void;
+    onSubmit: (payload: QuotePayload) => void;
+    onOpenSettings?: () => void;         // atalho para Perfil > Preço e custos
 }
 
-// Calculadora do orçamento: sugere o valor (preço/km × distância + pedágio) e mostra
-// custo e lucro estimados. O servidor recalcula o lucro com os mesmos dados.
-export function QuoteCalculatorModal({ ride, defaultPricePerKm, vehicleConsumption, submitting, onClose, onSubmit }: Props) {
+type Estimativa = { status: 'carregando' | 'ok' | 'sem_valor' | 'erro'; duracaoMin?: number };
+
+// Calculadora do orçamento. Abre com os padrões do perfil (preço/km, combustível, consumo do
+// veículo) e o pedágio da rota; o motorista só ajusta se quiser. O servidor recalcula o lucro.
+export function QuoteCalculatorModal({ ride, defaultPricePerKm, defaultFuelPrice, vehicleConsumption, submitting, onClose, onSubmit, onOpenSettings }: Props) {
     const { isPhone } = useResponsive();
     const [consumo, setConsumo] = useState('');
-    const [combustivel, setCombustivel] = useState('5,80');
+    const [combustivel, setCombustivel] = useState('');
     const [precoKm, setPrecoKm] = useState('');
     const [pedagio, setPedagio] = useState('');
     const [valor, setValor] = useState('');
     const [valorEditado, setValorEditado] = useState(false);
-    const [salvarPadrao, setSalvarPadrao] = useState(false);
-    const [estimativa, setEstimativa] = useState<{ status: 'carregando' | 'ok' | 'sem_valor' | 'erro'; duracaoMin?: number }>({ status: 'carregando' });
+    const [ajustando, setAjustando] = useState(false);
+    const [estimativa, setEstimativa] = useState<Estimativa>({ status: 'carregando' });
 
-    // Ao abrir: preenche com o que já se sabe e busca o pedágio da rota.
-    useEffect(() => {
-        if (!ride) return;
-        setConsumo(vehicleConsumption ? num(vehicleConsumption, 1) : '');
-        setPrecoKm(defaultPricePerKm && defaultPricePerKm > 0 ? num(defaultPricePerKm) : '');
-        setSalvarPadrao(!(defaultPricePerKm && defaultPricePerKm > 0));
-        setPedagio('');
-        setValor('');
-        setValorEditado(false);
-        setEstimativa({ status: 'carregando' });
-        AsyncStorage.getItem(FUEL_KEY).then((v) => { if (v) setCombustivel(v); }).catch(() => {});
+    const perfilCompleto = !!(defaultPricePerKm && defaultPricePerKm > 0 && defaultFuelPrice && vehicleConsumption);
 
+    // Pedágio e tempo pela rota do Google (também no botão "Recalcular").
+    const calcularPedagio = useCallback(() => {
+        if (!ride) return () => {};
         let ativo = true;
-        api.get(`/api/rides/${ride._id}/estimate`)
+        setEstimativa({ status: 'carregando' });
+        api.get(`/api/rides/${ride._id}/estimate`, { timeout: 25000 })
             .then(({ data }) => {
                 if (!ativo) return;
                 if (data?.pedagio != null) {
@@ -79,12 +75,29 @@ export function QuoteCalculatorModal({ ride, defaultPricePerKm, vehicleConsumpti
         return () => { ativo = false; };
     }, [ride?._id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // Ao abrir: padrões do perfil; se faltar algo, abre já no modo de ajuste.
+    useEffect(() => {
+        if (!ride) return;
+        setConsumo(vehicleConsumption ? num(vehicleConsumption, 1) : '');
+        setPrecoKm(defaultPricePerKm && defaultPricePerKm > 0 ? num(defaultPricePerKm) : '');
+        if (defaultFuelPrice) setCombustivel(num(defaultFuelPrice));
+        else {
+            setCombustivel('5,80');
+            AsyncStorage.getItem(FUEL_KEY).then((v) => { if (v) setCombustivel(v); }).catch(() => {});
+        }
+        setPedagio('');
+        setValor('');
+        setValorEditado(false);
+        setAjustando(!perfilCompleto);
+        return calcularPedagio();
+    }, [ride?._id]); // eslint-disable-line react-hooks/exhaustive-deps
+
     const km = Number(ride?.distanciaKm ?? 0);
     const c = useMemo(() => {
-        const cons = parseSimple(consumo);
-        const fuel = parseSimple(combustivel);
-        const pk = parseSimple(precoKm);
-        const toll = parseSimple(pedagio);
+        const cons = parse(consumo);
+        const fuel = parse(combustivel);
+        const pk = parse(precoKm);
+        const toll = parse(pedagio);
         const sugestao = pk > 0 ? Math.round((pk * km + toll) * 100) / 100 : null;
         const custoCombustivel = cons > 0 && fuel > 0 ? (km / cons) * fuel : 0;
         const custoTotal = custoCombustivel + toll;
@@ -99,23 +112,32 @@ export function QuoteCalculatorModal({ ride, defaultPricePerKm, vehicleConsumpti
     }, [c.sugestao, valorEditado]);
 
     function enviar() {
-        onSubmit({
-            valor: c.v,
-            consumoMedio: c.cons > 0 ? c.cons : undefined,
-            combustivelPreco: c.fuel,
-            pedagio: c.toll,
-            precoKm: c.pk,
-        }, salvarPadrao && c.pk > 0);
-        AsyncStorage.setItem(FUEL_KEY, combustivel).catch(() => {});
+        if (!defaultFuelPrice) AsyncStorage.setItem(FUEL_KEY, combustivel).catch(() => {});
+        onSubmit({ valor: c.v, consumoMedio: c.cons > 0 ? c.cons : undefined, combustivelPreco: c.fuel, pedagio: c.toll, precoKm: c.pk });
     }
 
     const pedagioHint = estimativa.status === 'carregando' ? 'Calculando o pedágio da rota…'
-        : estimativa.status === 'ok' ? (c.toll > 0 ? 'Estimado pela rota do Google. Ajuste se precisar.' : 'Rota sem pedágio, segundo o Google.')
+        : estimativa.status === 'ok' ? (c.toll > 0 ? 'Calculado pela rota do Google. Você pode ajustar.' : 'Rota sem pedágio, segundo o Google.')
         : estimativa.status === 'sem_valor' ? 'A rota tem pedágio, mas o Google não informou o valor. Digite se souber.'
-        : 'Não foi possível estimar. Digite se houver pedágio.';
+        : 'Não foi possível calcular agora. Toque em ↻ para tentar de novo ou digite o valor.';
+
+    const recalcular = (
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Recalcular pedágio" onPress={() => { calcularPedagio(); }}
+            disabled={estimativa.status === 'carregando'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            className="flex-row items-center">
+            {estimativa.status === 'carregando'
+                ? <ActivityIndicator size="small" color="#1A237E" />
+                : <><Ionicons name="refresh" size={18} color="#1A237E" /><Text className="text-primary font-semibold text-sm ml-1">Recalcular</Text></>}
+        </TouchableOpacity>
+    );
 
     const lucroPositivo = c.lucro >= 0;
-    const half = isPhone ? undefined : { width: '48.5%' as const };
+    const third = isPhone ? undefined : { width: '32%' as const };
+    const resumoPadroes = [
+        c.cons > 0 ? `${num(c.cons, 1)} km/l` : 'consumo ?',
+        c.fuel > 0 ? `${brl(c.fuel)}/l` : 'combustível ?',
+        c.pk > 0 ? `${brl(c.pk)}/km` : 'preço/km ?',
+    ].join('  ·  ');
 
     return (
         <Modal visible={!!ride} transparent animationType="fade" onRequestClose={onClose}>
@@ -142,42 +164,55 @@ export function QuoteCalculatorModal({ ride, defaultPricePerKm, vehicleConsumpti
                             </View>
                         )}
 
-                        <Text className="text-ink font-bold text-base mb-2">Seus custos</Text>
-                        <View style={{ flexDirection: isPhone ? 'column' : 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                            <View style={half}>
-                                <CustomInput label="Consumo do carro (km/l)" iconName="speedometer-outline" placeholder="Ex.: 12" keyboardType="numeric"
-                                    value={consumo} onChangeText={setConsumo}
-                                    hint={vehicleConsumption ? 'Do seu veículo cadastrado.' : 'Cadastre o veículo no Perfil para preencher sozinho.'} />
+                        {/* Pedágio: depende da rota, por isso fica sempre à vista */}
+                        <CustomInput label="Pedágio da rota (R$)" iconName="card-outline" placeholder="0,00" keyboardType="numeric"
+                            value={pedagio} onChangeText={setPedagio} hint={pedagioHint} rightAccessory={recalcular} />
+
+                        {/* Padrões do perfil: resumo compacto, com ajuste opcional só para esta corrida */}
+                        <View className="border border-surface-border rounded-xl px-4 py-3 mb-4">
+                            <View className="flex-row items-center justify-between">
+                                <View className="flex-1 pr-3">
+                                    <Text className="text-ink font-semibold text-sm">{perfilCompleto ? 'Usando seus padrões do perfil' : 'Seus custos'}</Text>
+                                    <Text className="text-surface-muted text-sm mt-0.5">{resumoPadroes}</Text>
+                                </View>
+                                <TouchableOpacity accessibilityRole="button" onPress={() => setAjustando((a) => !a)} className="flex-row items-center">
+                                    <Text className="text-primary font-semibold text-sm mr-1">{ajustando ? 'Fechar' : 'Ajustar'}</Text>
+                                    <Ionicons name={ajustando ? 'chevron-up' : 'chevron-down'} size={16} color="#1A237E" />
+                                </TouchableOpacity>
                             </View>
-                            <View style={half}>
-                                <CustomInput label="Combustível (R$/litro)" iconName="water-outline" placeholder="5,80" keyboardType="numeric"
-                                    value={combustivel} onChangeText={setCombustivel} hint="Lembramos o último valor usado." />
-                            </View>
-                            <View style={half}>
-                                <CustomInput label="Seu preço por km (R$)" iconName="pricetag-outline" placeholder="Ex.: 2,50" keyboardType="numeric"
-                                    value={precoKm} onChangeText={setPrecoKm}
-                                    hint={defaultPricePerKm && defaultPricePerKm > 0 ? 'Do seu perfil.' : 'Ainda não definido no seu perfil.'} />
-                            </View>
-                            <View style={half}>
-                                <CustomInput label="Pedágio (R$)" iconName="card-outline" placeholder="0,00" keyboardType="numeric"
-                                    value={pedagio} onChangeText={setPedagio} hint={pedagioHint}
-                                    rightAccessory={estimativa.status === 'carregando' ? <ActivityIndicator size="small" color="#1A237E" /> : undefined} />
-                            </View>
+
+                            {ajustando && (
+                                <View className="mt-3">
+                                    <View style={{ flexDirection: isPhone ? 'column' : 'row', justifyContent: 'space-between' }}>
+                                        <View style={third}>
+                                            <CustomInput label="Consumo (km/l)" iconName="speedometer-outline" placeholder="12" keyboardType="numeric" value={consumo} onChangeText={setConsumo} />
+                                        </View>
+                                        <View style={third}>
+                                            <CustomInput label="Combustível (R$/l)" iconName="water-outline" placeholder="5,80" keyboardType="numeric" value={combustivel} onChangeText={setCombustivel} />
+                                        </View>
+                                        <View style={third}>
+                                            <CustomInput label="Preço por km (R$)" iconName="pricetag-outline" placeholder="2,50" keyboardType="numeric" value={precoKm} onChangeText={setPrecoKm} />
+                                        </View>
+                                    </View>
+                                    <Text className="text-surface-muted text-xs">
+                                        Os ajustes valem só para este orçamento.{!perfilCompleto ? ' Para não digitar sempre, salve seus padrões no perfil.' : ''}
+                                    </Text>
+                                    {!perfilCompleto && onOpenSettings && (
+                                        <TouchableOpacity accessibilityRole="button" onPress={onOpenSettings} className="mt-2 self-start">
+                                            <Text className="text-primary font-semibold text-sm">Abrir Perfil › Preço e custos</Text>
+                                        </TouchableOpacity>
+                                    )}
+                                </View>
+                            )}
                         </View>
 
-                        {!(defaultPricePerKm && defaultPricePerKm > 0) && (
-                            <View className="mb-2">
-                                <CustomCheckbox iconName="bookmark-outline" label="Salvar este preço por km no meu perfil" isChecked={salvarPadrao} onToggle={() => setSalvarPadrao((s) => !s)} />
-                            </View>
-                        )}
-
-                        <View className="bg-primary-tint rounded-xl p-4 mb-4 mt-1">
+                        <View className="bg-primary-tint rounded-xl p-4 mb-4">
                             <View className="flex-row items-center justify-between">
                                 <View className="flex-1 pr-3">
                                     <Text className="text-ink-soft text-sm font-semibold">Valor sugerido</Text>
                                     <Text className="text-surface-muted text-xs mt-0.5">
                                         {c.sugestao != null
-                                            ? `${num(c.pk)}/km × ${num(km, 1)} km${c.toll > 0 ? ` + ${brl(c.toll)} de pedágio` : ''}`
+                                            ? `${brl(c.pk)}/km × ${num(km, 1)} km${c.toll > 0 ? ` + ${brl(c.toll)} de pedágio` : ''}`
                                             : 'Informe seu preço por km para ver a sugestão.'}
                                     </Text>
                                 </View>
@@ -196,7 +231,7 @@ export function QuoteCalculatorModal({ ride, defaultPricePerKm, vehicleConsumpti
 
                         {/* Resumo do lucro */}
                         <View className="border border-surface-border rounded-xl p-4 mb-4">
-                            <Linha rotulo="Combustível" detalhe={c.cons > 0 && c.fuel > 0 ? `${num(km, 1)} km ÷ ${num(c.cons, 1)} km/l × ${brl(c.fuel)}` : 'informe consumo e preço'} valor={`− ${brl(c.custoCombustivel)}`} />
+                            <Linha rotulo="Combustível" detalhe={c.cons > 0 && c.fuel > 0 ? `${num(km, 1)} km ÷ ${num(c.cons, 1)} km/l × ${brl(c.fuel)}` : 'informe consumo e preço do combustível'} valor={`− ${brl(c.custoCombustivel)}`} />
                             <Linha rotulo="Pedágio" valor={`− ${brl(c.toll)}`} />
                             <View className="border-t border-surface-border my-2" />
                             <Linha rotulo="Custo total" valor={`− ${brl(c.custoTotal)}`} forte />

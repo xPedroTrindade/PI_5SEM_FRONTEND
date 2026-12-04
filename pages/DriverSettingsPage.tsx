@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Alert } from '../utils/alert';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,9 +16,12 @@ interface Props {
 }
 
 export default function DriverSettingsPage({ navigate }: Props) {
-    const { user, driver, signOut, updateUser } = useAuth();
+    const { user, driver, signOut, updateUser, refreshDriver } = useAuth();
     const { isDesktop } = useResponsive();
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+    // Perfil sempre com os valores salvos no servidor (preço/km, combustível).
+    useEffect(() => { refreshDriver(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     async function handleAvatarUpload() {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -54,9 +57,10 @@ export default function DriverSettingsPage({ navigate }: Props) {
         navigate('Login');
     }
 
-    const priceLabel = driver?.precoKm
-        ? `R$ ${driver.precoKm.toFixed(2).replace('.', ',')} por km`
-        : 'Defina seu valor por km';
+    const brl = (v: unknown) => Number(v).toFixed(2).replace('.', ',');
+    const priceLabel = Number(driver?.precoKm) > 0
+        ? `R$ ${brl(driver?.precoKm)}/km${Number(driver?.combustivelPreco) > 0 ? ` · combustível R$ ${brl(driver?.combustivelPreco)}/l` : ''}`
+        : 'Defina seu valor por km e o combustível';
 
     const avatarUri = user?.avatarUrl ? `${api.defaults.baseURL}${user.avatarUrl}` : undefined;
 
@@ -93,7 +97,7 @@ export default function DriverSettingsPage({ navigate }: Props) {
             <Text className="text-ink font-bold text-lg mb-3">Conta e veículo</Text>
             <SettingsMenuItem iconName="person-outline" title="Meus dados" subtitle="Nome e telefone" onPress={() => navigate('EditProfile')} />
             <SettingsMenuItem iconName="car-sport-outline" title="Meu veículo" subtitle="Modelo, placa e consumo" onPress={() => navigate('CarRegistration')} />
-            <SettingsMenuItem iconName="cash-outline" title="Preço por km" subtitle={priceLabel} onPress={() => navigate('EditPrice')} />
+            <SettingsMenuItem iconName="cash-outline" title="Preço e custos" subtitle={priceLabel} onPress={() => navigate('EditPrice')} />
             <SettingsMenuItem iconName="people-outline" title="Meus passageiros" subtitle="Cadastre e consulte seus passageiros" onPress={() => navigate('DriverPassengers')} />
         </>
     );

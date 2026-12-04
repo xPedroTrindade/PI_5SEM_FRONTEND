@@ -18,9 +18,10 @@ export default function BookingRequestsPage({ navigate }: { navigate: (screen: s
     const [submitting, setSubmitting] = useState(false);
     const [vehicleConsumption, setVehicleConsumption] = useState<number | null>(null);
 
-    // Consumo do veículo cadastrado: base do custo de combustível na calculadora.
+    // Padrões da calculadora: perfil atualizado (preço/km, combustível) + consumo do veículo.
     useEffect(() => {
         if (!driver?.driverId) return;
+        refreshDriver();
         api.get(`/api/vehicles/driver/${driver.driverId}`)
             .then(({ data }) => setVehicleConsumption(data?.consumoMedio ? Number(data.consumoMedio) : null))
             .catch(() => {});
@@ -43,7 +44,7 @@ export default function BookingRequestsPage({ navigate }: { navigate: (screen: s
         setQuoteFor(ride);
     }
 
-    async function submitQuote(payload: QuotePayload, savePricePerKm: boolean) {
+    async function submitQuote(payload: QuotePayload) {
         if (!quoteFor) return;
         if (!(payload.valor > 0)) {
             Alert.alert('Atenção', 'Informe um valor válido maior que zero.');
@@ -52,11 +53,6 @@ export default function BookingRequestsPage({ navigate }: { navigate: (screen: s
         setSubmitting(true);
         try {
             await api.put(`/api/rides/${quoteFor._id}/quote`, payload);
-            // Primeiro orçamento sem preço/km no perfil: guarda para as próximas sugestões.
-            if (savePricePerKm && driver?.driverId) {
-                await api.put(`/api/drivers/${driver.driverId}/pricing`, { precoKm: payload.precoKm }).catch(() => {});
-                await refreshDriver().catch(() => {});
-            }
             setQuoteFor(null);
             loadPending();
             Alert.alert('Orçamento enviado', 'O passageiro vai receber o valor para confirmar.');
@@ -128,11 +124,13 @@ export default function BookingRequestsPage({ navigate }: { navigate: (screen: s
             {/* Calculadora do orçamento: sugestão, custos e lucro */}
             <QuoteCalculatorModal
                 ride={quoteFor}
-                defaultPricePerKm={driver?.precoKm}
+                defaultPricePerKm={Number(driver?.precoKm ?? 0)}
+                defaultFuelPrice={driver?.combustivelPreco ?? null}
                 vehicleConsumption={vehicleConsumption}
                 submitting={submitting}
                 onClose={() => setQuoteFor(null)}
                 onSubmit={submitQuote}
+                onOpenSettings={() => { setQuoteFor(null); navigate('EditPrice'); }}
             />
         </SafeAreaView>
     );
