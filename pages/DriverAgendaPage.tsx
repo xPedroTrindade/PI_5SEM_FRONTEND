@@ -17,10 +17,12 @@ interface Props {
 
 export default function DriverAgendaPage({ navigate }: Props) {
     const { driver } = useAuth();
-    const { isDesktop } = useResponsive();
+    const { isDesktop, isTablet } = useResponsive();
+    const useGrid = isDesktop || isTablet;
     const [currentDate, setCurrentDate] = useState(new Date());
     const [selectedDay, setSelectedDay] = useState(new Date().getDate());
     const [daysWithRides, setDaysWithRides] = useState<number[]>([]);
+    const [rideCounts, setRideCounts] = useState<Record<number, number>>({});
     const [rides, setRides] = useState<any[]>([]);
     const [loadingRides, setLoadingRides] = useState(false);
 
@@ -33,8 +35,9 @@ export default function DriverAgendaPage({ navigate }: Props) {
             const { data } = await api.get(`/api/drivers/${driver.driverId}/schedule`, {
                 params: { year, month: month + 1 },
             });
-            const days: number[] = (data.dias ?? []).map((d: { dia: number }) => d.dia);
-            setDaysWithRides(days);
+            const dias: { dia: number; totalCorridas: number }[] = data.dias ?? [];
+            setDaysWithRides(dias.map((d) => d.dia));
+            setRideCounts(Object.fromEntries(dias.map((d) => [d.dia, d.totalCorridas])));
         } catch {}
     }, [driver?.driverId, year, month]);
 
@@ -67,24 +70,55 @@ export default function DriverAgendaPage({ navigate }: Props) {
         setSelectedDay(1);
     };
 
+    const handleToday = () => {
+        const hoje = new Date();
+        setCurrentDate(hoje);
+        setSelectedDay(hoje.getDate());
+    };
+
+    const wd = new Date(year, month, selectedDay).toLocaleDateString('pt-BR', { weekday: 'long' });
+    const weekDay = wd.charAt(0).toUpperCase() + wd.slice(1);
+    const totalNoDia = rides.length;
+
+    const calendario = (
+        <MonthDayStrip
+            year={year}
+            month={month}
+            selectedDay={selectedDay}
+            daysWithRides={daysWithRides}
+            rideCounts={rideCounts}
+            onPrevMonth={handlePrevMonth}
+            onNextMonth={handleNextMonth}
+            onSelectDay={setSelectedDay}
+            onToday={handleToday}
+            light={useGrid}
+            variant={useGrid ? 'grid' : 'strip'}
+        />
+    );
+
     return (
         <SafeAreaView className="flex-1 bg-background">
             <DriverHeader title="Agenda" showBackButton={!isDesktop} onBackPress={() => navigate('DriverDashboard')}>
-                <MonthDayStrip
-                    year={year}
-                    month={month}
-                    selectedDay={selectedDay}
-                    daysWithRides={daysWithRides}
-                    onPrevMonth={handlePrevMonth}
-                    onNextMonth={handleNextMonth}
-                    onSelectDay={setSelectedDay}
-                    light={isDesktop}
-                />
+                {!useGrid && calendario}
             </DriverHeader>
 
             <ScrollView contentContainerStyle={contentPadding(isDesktop, { paddingBottom: 110 })} showsVerticalScrollIndicator={false}>
+              <View style={isDesktop ? { flexDirection: 'row', alignItems: 'flex-start', gap: 24 } : undefined}>
+                {/* Computador/tablet: calendário do mês inteiro (a faixa não rola com o mouse) */}
+                {useGrid && (
+                    <View className="bg-background-paper border border-surface-border rounded-2xl p-5 mb-5" style={isDesktop ? { width: 420 } : undefined}>
+                        {calendario}
+                    </View>
+                )}
+
+                <View style={isDesktop ? { flex: 1, minWidth: 0 } : undefined}>
                 <View className="flex-row items-center justify-between mb-4">
-                    <Text className="text-ink font-bold text-lg">{selectedDay} de {MONTH_NAMES[month].toLowerCase()}</Text>
+                    <View className="flex-1 pr-3">
+                        <Text className="text-ink font-bold text-lg">{selectedDay} de {MONTH_NAMES[month].toLowerCase()}</Text>
+                        <Text className="text-surface-muted text-sm">
+                            {weekDay}{!loadingRides && totalNoDia > 0 ? ` · ${totalNoDia} corrida${totalNoDia > 1 ? 's' : ''}` : ''}
+                        </Text>
+                    </View>
                     {isDesktop && (
                         <View style={{ width: 220 }}>
                             <PrimaryButton title="Nova corrida" icon="add" onPress={() => navigate('DriverAddRide')} style={{ marginTop: 0 }} />
@@ -113,6 +147,8 @@ export default function DriverAgendaPage({ navigate }: Props) {
                         description="Você não tem corridas neste dia. Toque em Nova corrida para registrar uma."
                     />
                 )}
+                </View>
+              </View>
             </ScrollView>
 
             {/* Botão flutuante (celular): fica acima da barra inferior, sem cobrir o conteúdo */}
